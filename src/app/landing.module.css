@@ -146,11 +146,15 @@
 }
 
 .actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
   gap: 14px;
   max-width: 460px;
   margin-top: 32px;
+}
+
+.actions > :is(a, button) {
+  width: min(100%, 300px);
 }
 
 .primary, .secondary, .success {
@@ -191,6 +195,8 @@
 .success, .guide .success { color: #26694e; background: #e6f6ef; }
 
 .note {
+  justify-content: center;
+  max-width: 460px;
   gap: 0 14px;
   flex-wrap: wrap;
   color: #765760;
@@ -423,7 +429,8 @@
   .heart { width: .68em; top: 36%; }
   .kicker { font-size: 13px; padding: 4px 13px; margin: auto; }
   .copy p { font-size: 16px; margin-inline: auto; max-width: 420px; text-wrap: balance; line-height: 1.85; }
-  .note { justify-content: center; margin-top: 10px; font-size: 13px; gap: 0 10px; }
+  .actions { margin-inline: auto; }
+  .note { justify-content: center; margin: 10px auto 0; font-size: 13px; gap: 0 10px; }
   .primary, .secondary, .success { font-size: clamp(15px, 4vw, 16px); gap: 7px; padding-inline: 7px; min-height: 54px; }
   .primary .glints { width: 26px; top: -11px; right: -7px; }
   .platforms button { font-size: 14px; }
@@ -448,6 +455,6 @@
 }
 
 @media (max-width: 349px) {
-  .actions { grid-template-columns: 1fr; gap: 13px; }
+  .actions { gap: 13px; }
   .note span svg, .open svg { display: none; }
 }
