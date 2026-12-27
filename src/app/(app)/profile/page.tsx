@@ -3,10 +3,11 @@
 import { diaryImage } from "@/components/ui/DiaryArt";
 import { Rosette } from "@/components/ui/Folio";
 import { InstallAppButton } from "@/components/layout/InstallPrompt";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Bell,
   Calendar,
+  Camera,
   Download,
   Globe,
   LogOut,
@@ -17,6 +18,7 @@ import {
   Trash2,
   User,
   Wallet,
+  X,
 } from "lucide-react";
 import { LocalDataConfirmation } from "@/components/layout/LocalDataConfirmation";
 import { useApp } from "@/context/AppContext";
@@ -27,6 +29,53 @@ import { CITIES } from "@/lib/domain/prayer";
 import type { CurrencyCode, Locale, ThemeId } from "@/types/models";
 
 type EditSheet = null | "clear" | "identity" | "region" | "planner";
+
+const AVATAR_PRESETS = [
+  "bow",
+  "tulips",
+  "happy",
+  "calm",
+  "tea",
+  "moon",
+  "grateful",
+  "berries",
+  "lantern",
+  "books",
+  "camera",
+  "cover",
+] as const;
+
+async function compressAvatarFile(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("يرجى اختيار ملف صورة صالح.");
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("حجم الصورة كبير جدًا (الحد الأقصى 8MB).");
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+      el.src = objectUrl;
+    });
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("تعذر معالجة الصورة.");
+    const minSide = Math.min(img.width, img.height);
+    const sx = (img.width - minSide) / 2;
+    const sy = (img.height - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    const webp = canvas.toDataURL("image/webp", 0.82);
+    return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export default function ProfilePage() {
   const {
@@ -40,6 +89,24 @@ export default function ProfilePage() {
   } = useApp();
 
   const [sheet, setSheet] = useState<EditSheet>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setAvatarBusy(true);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      await updateProfile({ avatarUrl: dataUrl });
+      notify("تم تحديث صورة البروفايل.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "تعذر رفع الصورة.", "error");
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
 
   const completedTasks = data.tasks.filter((t) => t.status === "completed" && !t.deletedAt).length;
   const activeGoals = data.goals.filter((g) => g.status === "active" || g.status === "completed").length;
@@ -78,7 +145,7 @@ export default function ProfilePage() {
       <ListGroup title="المعلومات الشخصية">
         <ListRow
           icon={<User className="h-4 w-4" />}
-          title="الاسم وكلمة العام"
+          title="الصورة والاسم وكلمة العام"
           value={profile.fullName || "إضافة"}
           onClick={() => setSheet("identity")}
           showChevron
@@ -184,9 +251,96 @@ export default function ProfilePage() {
 
       <InstallAppButton/>
       {sheet === "clear" && <LocalDataConfirmation action="clear" onClose={() => setSheet(null)} />}
-      {/* Edit Sheet 1: Identity & Word of Year */}
-      <BottomSheet open={sheet === "identity"} onClose={() => setSheet(null)} title="الاسم وكلمة العام">
+      {/* Edit Sheet 1: Identity, Avatar & Word of Year */}
+      <BottomSheet open={sheet === "identity"} onClose={() => setSheet(null)} title="الصورة والاسم وكلمة العام">
         <div className="space-y-4">
+          <div className="flex flex-col items-center gap-3 pb-2">
+            <div className="relative">
+              {!profile.avatarUrl && profile.fullName.trim() ? (
+                <span className="monogram flex h-24 w-24 items-center justify-center rounded-full bg-surface-alt text-3xl font-bold text-primary border-2 border-surface shadow-sm">
+                  {profile.fullName.trim().charAt(0)}
+                </span>
+              ) : (
+                <img
+                  src={profile.avatarUrl || diaryImage("cover")}
+                  alt="صورة البروفايل"
+                  className="h-24 w-24 rounded-full object-cover bg-surface-alt border-2 border-surface shadow-sm"
+                />
+              )}
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="رفع صورة من الجهاز"
+                className="absolute bottom-0 end-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-text shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <Camera className="h-4 w-4" />
+              </button>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="sr-only"
+            />
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={avatarBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Camera className="h-4 w-4" />
+                {avatarBusy ? "جاري المعالجة..." : "اختيار صورة من الجهاز"}
+              </Button>
+              {profile.avatarUrl ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    await updateProfile({ avatarUrl: undefined });
+                    notify("تمت إزالة صورة البروفايل.", "info");
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                  إزالة
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="w-full space-y-2 pt-1">
+              <p className="text-xs font-semibold text-muted text-center">أو اختاري صورة من المجموعة</p>
+              <div className="grid grid-cols-6 gap-2">
+                {AVATAR_PRESETS.map((name) => {
+                  const src = diaryImage(name);
+                  const selected = profile.avatarUrl === src;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={async () => {
+                        await updateProfile({ avatarUrl: src });
+                        notify("تم تحديث صورة البروفايل.");
+                      }}
+                      aria-label={`اختيار ${name}`}
+                      aria-pressed={selected}
+                      className={`aspect-square overflow-hidden rounded-full bg-surface-alt p-0.5 transition cursor-pointer ${
+                        selected ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : "border border-line hover:border-primary/50"
+                      }`}
+                    >
+                      <img src={src} alt="" className="h-full w-full rounded-full object-cover" loading="lazy" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <Field label="الاسم الذي تفضل أن نناديك به">
             <Input
               value={profile.fullName}
