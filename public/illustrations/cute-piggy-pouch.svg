@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF8FA"/>
+  <circle cx="120" cy="124" r="76" fill="#EDF4FA"/>
+  <ellipse cx="120" cy="194" rx="60" ry="10" fill="#D8E5F0"/>
+  <!-- Cute Pastel Coin Pouch with Gold Clasp -->
+  <circle cx="108" cy="78" r="8" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <circle cx="124" cy="78" r="8" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <path d="M78 96h76c14 0 26 26 26 52 0 24-18 38-64 38s-64-14-64-38c0-26 12-52 26-52z" fill="#F8B4C6" stroke="#CE6F8A" stroke-width="2.5"/>
+  <path d="M76 94c0-8 8-12 40-12s40 4 40 12v8H76v-8z" fill="#F4C77B" stroke="#C99240" stroke-width="2.2"/>
+  <!-- Kawaii Face on Pouch -->
+  <circle cx="100" cy="140" r="3.8" fill="#4D2936"/>
+  <circle cx="132" cy="140" r="3.8" fill="#4D2936"/>
+  <ellipse cx="90" cy="148" rx="6.5" ry="3.5" fill="#FF85A5" opacity="0.65"/>
+  <ellipse cx="142" cy="148" rx="6.5" ry="3.5" fill="#FF85A5" opacity="0.65"/>
+  <path d="M110 146q6 5 12 0" stroke="#4D2936" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Gold Coins & Tiny Sprout -->
+  <ellipse cx="174" cy="178" rx="16" ry="6" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <ellipse cx="174" cy="168" rx="16" ry="6" fill="#FCE09B" stroke="#C99240" stroke-width="2"/>
+  <path d="M174 166v-16" stroke="#5E9C7B" stroke-width="3" stroke-linecap="round"/>
+  <path d="M174 152c-10-2-14-10-9-13 5-2 9 5 9 13z" fill="#7BB897"/>
+  <path d="M174 152c10-2 14-10 9-13-5-2-9 5-9 13z" fill="#63A382"/>
+  <!-- Sparkles -->
+  <path d="M56 80l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#E8B474"/>
+  <circle cx="182" cy="86" r="4" fill="#F4A5BA"/>
+</svg>

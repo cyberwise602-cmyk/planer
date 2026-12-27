@@ -1,0 +1,221 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.links, .tools, .navigation, .controls, .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.links a, .tools button, .navigation button, .undo {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  border-radius: 12px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.links a:first-child { color: var(--muted); }
+
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--surface-alt);
+  box-shadow: var(--shadow-soft);
+}
+
+.cover img {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 60%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% 50%;
+  mask-image: linear-gradient(to right, #000 55%, transparent);
+}
+
+:global([dir="ltr"]) .cover img { mask-image: linear-gradient(to left, #000 55%, transparent); }
+
+.cover > div {
+  width: 57%;
+  padding: clamp(15px, 4.5vw, 26px);
+  padding-inline-end: 4%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cover time { color: var(--muted); font-size: 12px; }
+.cover h1 { font: 700 clamp(26px, 6vw, 34px)/1.55 var(--editorial-font); }
+.cover p { color: var(--primary); }
+.cover progress {
+  display: block;
+  margin-top: 10px;
+  height: 6px;
+  width: 90%;
+  accent-color: var(--primary);
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.cover progress::-webkit-progress-bar { background: var(--surface); }
+.cover progress::-webkit-progress-value { background: var(--primary); border-radius: inherit; }
+
+.categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr 1fr 1fr;
+  gap: 3px;
+  padding-block: 2px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.categories button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 0;
+  gap: 5px;
+  border-radius: 15px;
+  color: var(--muted);
+  font-size: clamp(12px, 3.3vw, 14px);
+  font-weight: 700;
+}
+
+.categories button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.tools { margin-block: -6px 0; }
+.tools > div {
+  display: flex;
+  align-items: center;
+  font: 700 20px var(--editorial-font);
+  border-radius: 30px;
+  background: var(--wash);
+}
+.tools > div button { width: 42px; }
+.tools > button:last-child, .undo { color: var(--muted); }
+.tools button:disabled, .undo:disabled, .navigation button:disabled { opacity: .45; cursor: default; }
+
+.reader {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 12px;
+}
+
+.card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: clamp(14px, 4.4vw, 26px);
+  background: linear-gradient(var(--wash), transparent 90px), var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.title {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  color: var(--primary);
+  text-align: center;
+}
+
+.title h2 { font-size: 16px; font-weight: 800; line-height: 1.65; }
+.title > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.text {
+  margin: 16px auto;
+  max-width: 32em;
+  font: 400 var(--dhikr-size)/2 "Noto Naskh Arabic", var(--editorial-font);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.reference {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin-block: 8px 16px;
+}
+
+.controls { padding-top: 14px; border-top: 1px dashed var(--border); }
+.counter {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  padding-inline-end: 16px;
+  border-radius: 18px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The whole card counts taps. Undo stays above the extended hit area. */
+.counter::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.counter:active { scale: none; }
+.counter:active:enabled .ring { transform: scale(.9); }
+.counter bdi { margin-inline-end: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ring {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  position: relative;
+  background: conic-gradient(currentColor var(--fill), color-mix(in srgb, currentColor 25%, transparent) 0);
+  border-radius: 50%;
+  transition: transform .14s ease;
+}
+.ring::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--primary); }
+.ring svg { position: relative; }
+.card[data-done="true"] .counter { background: var(--wash); color: var(--success); cursor: default; }
+.card[data-done="true"] .ring::before { background: var(--surface); }
+.undo { position: relative; width: 44px; min-height: 48px; }
+
+.navigation { color: var(--muted); font-size: 13px; }
+.navigation button { min-width: 88px; background: var(--wash); min-height: 46px; }
+
+@media (hover: hover) {
+  .undo:enabled:hover, .categories button[aria-pressed="false"]:hover,
+  .navigation button:enabled:hover { background: var(--surface-alt); color: var(--primary); }
+}
+
+@media (max-width: 359px) {
+  .counter { font-size: 12px; gap: 5px; padding-inline-end: 10px; }
+  .tools button { font-size: 12px; }
+  .tools > div button { width: 36px; }
+  .undo { width: 38px; }
+}
+
+@media (min-width: 640px) {
+  .categories button { flex-direction: row; gap: 9px; min-height: 48px; }
+  .cover > div { padding-inline-start: 36px; }
+  .cover img { object-position: 50% 46%; }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF8F5"/>
+  <circle cx="120" cy="124" r="76" fill="#FFEFE8"/>
+  <ellipse cx="120" cy="194" rx="60" ry="10" fill="#F0D8CE"/>
+  <!-- Checklist Card Behind -->
+  <rect x="116" y="64" width="76" height="106" rx="14" fill="#FFFFFF" stroke="#E8C2CC" stroke-width="2.5"/>
+  <rect x="136" y="56" width="36" height="14" rx="7" fill="#E37B96"/>
+  <circle cx="134" cy="96" r="7" fill="#82B89A"/>
+  <path d="M131 96l2 2.5 4.5-4.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148 96h30" stroke="#D9B7C2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="134" cy="122" r="7" fill="#F4A5BA"/>
+  <path d="M131 122l2 2.5 4.5-4.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148 122h26" stroke="#D9B7C2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="134" cy="148" r="7" stroke="#E8C2CC" stroke-width="2.2"/>
+  <path d="M148 148h22" stroke="#EED9DF" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cute Peach Kitten -->
+  <path d="M58 104l10-28 22 18z" fill="#FAD2BD" stroke="#D8987C" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M116 94l18-18 8 28z" fill="#FAD2BD" stroke="#D8987C" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M64 98l6-16 13 11z" fill="#F9B8C8"/>
+  <path d="M120 92l11-11 5 16z" fill="#F9B8C8"/>
+  <ellipse cx="96" cy="160" rx="36" ry="32" fill="#FAD2BD" stroke="#D8987C" stroke-width="2.2"/>
+  <ellipse cx="98" cy="122" rx="40" ry="34" fill="#FAD2BD" stroke="#D8987C" stroke-width="2.2"/>
+  <!-- Stripes on forehead -->
+  <path d="M98 90v9M90 92l2 7M106 92l-2 7" stroke="#D8987C" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Kawaii Face -->
+  <circle cx="83" cy="122" r="4" fill="#4A2B35"/>
+  <circle cx="81.8" cy="120.8" r="1.4" fill="#FFFFFF"/>
+  <circle cx="113" cy="122" r="4" fill="#4A2B35"/>
+  <circle cx="111.8" cy="120.8" r="1.4" fill="#FFFFFF"/>
+  <ellipse cx="73" cy="130" rx="7" ry="4" fill="#FF9EB6" opacity="0.65"/>
+  <ellipse cx="123" cy="130" rx="7" ry="4" fill="#FF9EB6" opacity="0.65"/>
+  <path d="M93 128q5 4 10 0" stroke="#4A2B35" stroke-width="2" stroke-linecap="round"/>
+  <!-- Cute Ribbon Collar -->
+  <path d="M74 150q24 9 48 0" stroke="#E37B96" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="98" cy="155" r="5" fill="#F4C77B" stroke="#C99240" stroke-width="1.5"/>
+  <!-- Sparkles -->
+  <path d="M52 66l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#E8B474"/>
+  <circle cx="196" cy="116" r="4" fill="#F4A5BA"/>
+</svg>

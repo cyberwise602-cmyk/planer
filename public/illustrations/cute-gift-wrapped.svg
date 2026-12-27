@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF8F9"/>
+  <circle cx="120" cy="124" r="76" fill="#FDEBF0"/>
+  <ellipse cx="120" cy="194" rx="58" ry="10" fill="#F1D3DC"/>
+  <!-- Cute Pink Gift Box -->
+  <rect x="70" y="108" width="100" height="78" rx="16" fill="#FBCAD8" stroke="#D1738E" stroke-width="2.5"/>
+  <rect x="64" y="90" width="112" height="24" rx="10" fill="#F4A5BA" stroke="#D1738E" stroke-width="2.5"/>
+  <!-- Ribbon -->
+  <rect x="112" y="90" width="16" height="96" fill="#F7C77E"/>
+  <!-- Big Fluffy Bow -->
+  <path d="M118 90c-28-26-44 0-16 14 14 2 16-14 16-14z" fill="#F7C77E" stroke="#D49B42" stroke-width="2.2"/>
+  <path d="M122 90c28-26 44 0 16 14-14 2-16-14-16-14z" fill="#F7C77E" stroke="#D49B42" stroke-width="2.2"/>
+  <circle cx="120" cy="92" r="7" fill="#E8AE52" stroke="#C98D32" stroke-width="2"/>
+  <!-- Smiling Face on Box -->
+  <circle cx="94" cy="146" r="3.5" fill="#4D2936"/>
+  <circle cx="146" cy="146" r="3.5" fill="#4D2936"/>
+  <ellipse cx="86" cy="153" rx="5.5" ry="3" fill="#FF85A5" opacity="0.6"/>
+  <ellipse cx="154" cy="153" rx="5.5" ry="3" fill="#FF85A5" opacity="0.6"/>
+  <!-- Floating Hearts & Stars -->
+  <path d="M72 60c-3-4-9-1-7 4 2 4.5 7 7.5 7 7.5s5-3 7-7.5c2-5-4-8-7-4z" fill="#E37B96"/>
+  <path d="M172 66l3 6.5 6.5 3-6.5 3-3 6.5-3-6.5-6.5-3 6.5-3z" fill="#E8B474"/>
+  <circle cx="182" cy="134" r="4" fill="#C9A8E8"/>
+</svg>

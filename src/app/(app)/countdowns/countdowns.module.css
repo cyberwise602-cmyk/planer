@@ -1,0 +1,110 @@
+.feature {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 5vw, 36px);
+  position: relative;
+  padding: clamp(16px, 5vw, 28px);
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(var(--border) 0.8px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(110deg, var(--secondary), var(--surface-alt) 45%, var(--surface));
+  box-shadow: var(--shadow-soft);
+}
+
+.feature::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  inset-inline-end: 16%;
+  width: 72px;
+  height: 18px;
+  rotate: -5deg;
+  background:
+    repeating-linear-gradient(90deg, #fff4 0 6px, transparent 6px 12px),
+    repeating-linear-gradient(#fff4 0 6px, transparent 6px 12px),
+    color-mix(in srgb, var(--primary) 40%, var(--surface));
+}
+
+.calendar {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(90px, 26vw, 134px);
+  aspect-ratio: 1;
+  margin: 6px 4px 10px;
+  rotate: -5deg;
+  background: var(--surface);
+  color: var(--primary);
+  border-radius: 14px;
+  border-top: 16px solid var(--primary);
+  box-shadow: 0 4px var(--surface-alt), 0 6px var(--surface), 0 12px 18px var(--hairline);
+}
+
+.calendar::before,
+.calendar::after {
+  content: "";
+  position: absolute;
+  top: -22px;
+  width: 7px;
+  height: 15px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--accent), #fff1c8, var(--accent));
+  box-shadow: 0 1px 2px #44273044;
+}
+
+.calendar::before { left: 21%; }
+.calendar::after { right: 21%; }
+
+.digits {
+  font-size: clamp(36px, 10vw, 52px);
+  line-height: 1.12;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourglass {
+  width: 49%;
+  height: auto;
+  position: absolute;
+  inset-inline-end: -19%;
+  bottom: -17%;
+  rotate: 14deg;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  gap: 4px;
+  padding: 12px 3px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.shortcut:enabled:hover,
+.shortcut:disabled {
+  background: var(--wash);
+  border-color: var(--secondary);
+}
+
+.shortcut:disabled { cursor: default; }
+
+.shortcut:disabled > span:first-child {
+  background: var(--primary);
+  color: var(--primary-text);
+}

@@ -1,0 +1,100 @@
+{
+  "tool": "image_gen",
+  "output": "public/illustrations/diary",
+  "icons": "public/icons/ribbon-{180,192,512}.png",
+  "sources": [
+    {
+      "files": [
+        "cover.webp"
+      ],
+      "prompt": "Original girl’s planner app panoramic header asset. Very wide 2.5:1 landscape full bleed illustration. Dreamy sumptuous hand painted Korean stationery illustration, delicate expressive fine dark rose-brown ink lines and textured gouache with warm sunlight dappling everything, muted pink blush, strawberry reds, buttery ivory, sage. The focal scene is ONLY IN THE LEFT 48%: waist-up side view of a gorgeous young adult woman with long wavy dark chocolate hair in a loose half updo with a large pink ribbon bow and rosy cheeks wearing a cozy pink knit sweater, looking down to the right with a contented smile, writing with a pen in an open cream journal at a wooden table. Her face at x=27% y=40%. Near her sits a cute little fluffy white kitten, a steaming pink cup and saucer, a glass vase of pink tulips on the far left, cozy sunlit bedroom window with billowing curtains and leaves, painterly sparkles. Rich, charming details. Composition is asymmetrical, all objects cluster left. The RIGHT HALF of the picture must be airy luminous almost empty super pale blush cream wall with faint sun patches in the center right for future dark text overlay and a few loose pink sakura blossoms and soft leaves framing just the far top right corner and bottom right corner. No writing anywhere, no typography, no UI, no watermark, no border.",
+      "transparent_background": false
+    },
+    {
+      "files": [
+        "morning.webp",
+        "beauty.webp",
+        "dusk.webp",
+        "budget.webp",
+        "wishes.webp",
+        "market.webp"
+      ],
+      "prompt": "One SQUARE art print composed of exactly SIX panoramic illustrations in an exact seamless 2 COLUMN x 3 ROW grid (each panel exactly 3:2 landscape, half total width and one third total height). All panels are different cozy lifestyle still life scenes for a feminine journal. Richly detailed Korean stationery fine hand painted watercolor gouache with warm sunlight, subtle delicate brown fine lines, flower petals, dreamy sparkling dappled light and gentle soft pastel pink base. Each scene fills its whole rectangle, no frames, NO gutters, no text or logos. TOP ROW LEFT: a steaming floral china tea cup on saucer, pink tulips and croissant on an open paper journal on sunny pink gingham breakfast table by window. TOP ROW RIGHT: glamorous vintage perfume and pink skincare bottles, pearl necklace, peonies and ornate vanity mirror, peach tones. MIDDLE ROW LEFT: very beautiful turquoise and golden mosque domes and minarets in warm pink peach sunset sky and a glowing hanging Ramadan lantern in foreground framed by jasmine blossoms. MIDDLE ROW RIGHT: cute frilly powder blue and pink cash envelopes tied together with a satin bow, stack of golden coins and a little pink piggy bank on desk with daisies. BOTTOM ROW LEFT: cork glass jar full of tiny golden stars and rolled colored paper notes tied with pink ribbons, against lavender periwinkle twilight sky with stars and moon. BOTTOM ROW RIGHT: charming wicker basket of strawberries, baguette, daisies at sunny French flower market, sage awning. Consistent rich colors, clear large centered focal objects, no humans, no lettering, no labels.",
+      "transparent_background": false
+    },
+    {
+      "files": [
+        "bow.webp",
+        "planner.webp",
+        "tulips.webp",
+        "bottle.webp",
+        "tea.webp",
+        "moon.webp",
+        "calendar.webp",
+        "camera.webp",
+        "savings.webp",
+        "books.webp",
+        "lantern.webp",
+        "target.webp",
+        "letter.webp",
+        "berries.webp",
+        "basket.webp",
+        "trophy.webp"
+      ],
+      "prompt": "Square 1:1 transparent sticker atlas for a premium feminine paper planner. STRICT REGULAR GRID of 16 isolated die-cut stickers arranged in 4 columns and 4 rows, each centered inside its own equal square cell with margin on all sides. No touching, no overlap, no visible grid lines. Each an exquisitely hand-painted Korean stationery gouache illustration with detailed deep umber pencil outlines, a thin white die-cut outline. Charming, soft saturated strawberry pink, soft mint, butter yellow, lilac. Clean legible silhouettes even when tiny. No text or numbers. ROW ONE from left to right: elegant pink satin ribbon bow with two tails, pink open checklist notebook with a pencil, pink tulips bouquet tied with a little ribbon, clear blue water bottle with a straw. ROW TWO: pink teacup and saucer with a heart on foam and croissant, lavender crescent moon with sleepy white cat, adorable pink flip calendar with a heart, purple vintage camera with flower. ROW THREE: pink piggy bank with gold coin, pastel stack of three books with flowers, ornate mint and gold Ramadan lantern, archery target with pink arrow and flowers. ROW FOUR: pink sealed love letter with red heart, fresh red strawberries with blossom, little basket of groceries, little golden trophy with ribbon. Regular four by four grid, space around each.",
+      "transparent_background": true
+    },
+    {
+      "files": [
+        "happy.webp",
+        "calm.webp",
+        "neutral.webp",
+        "excited.webp",
+        "grateful.webp",
+        "sad.webp",
+        "anxious.webp",
+        "tired.webp",
+        "overwhelmed.webp"
+      ],
+      "prompt": "Perfect square transparent sticker atlas for a feminine daily mood tracker. Precisely aligned 3 by 3 grid of NINE separate die-cut stickers. Each sticker is a large close-up front facing head of the SAME adorable fluffy cream white kitten with blush pink inner ears tiny pink nose and rosy round cheeks, no body. Charming premium Japanese kawaii stationery, hand drawn warm dark brown fine line contours, richly textured soft gouache watercolor colored pencils, thin white die-cut borders. Each emotion must be instantly readable when small with different eye shape and distinct colors of accessories. Row 1 left to right: happy smiling eyes closed open mouth with strawberry pink bow and pink hearts; calm serene eyes closed small smile with sage green leaf on head; neutral dot eyes straight mouth with yellow daisy beside ear. Row 2: excited starry sparkling eyes open smile with golden stars; grateful eyes smiling hugging a pink heart; sad with large watery eyes crying tears and blue raindrops. Row 3: anxious nervous sweat drop purple accents; tired droopy half open sleepy eyes lilac sleeping cap; overwhelmed flustered scrunched up eyes frowning red coral stress marks. Regular equally spaced 3 columns 3 rows on invisible grid ample space between stickers, zero overlap. No other imagery, no words or letters anywhere.",
+      "transparent_background": true
+    },
+    {
+      "prompt": "Square illustration atlas for a feminine personal diary. EXACT 3x3 grid, nine different equal perfectly square richly detailed illustrations with straight cuts, no gaps, no borders. One seamless full bleed art print of nine separate artworks. Light-filled soft handpainted Korean stationery illustrations with delicate warm umber outlines, soft gouache, rich pastels, hints of gold, luminous, carefully composed objects, pink flowers, sunlight, tiny sparkles. Very clearly readable at small size. Strictly no letters, writing, text, words or numbers anywhere. ROW ONE: left = cozy library with wooden shelves, a large stack of pastel books tied in a pink ribbon and fluffy white kitten sitting on the top book sleeping, sun and flowers. Center = soft lilac night sky with tiny stars crescent moon seen from a cozy purple bedroom through an open arched window with flowing curtains. Right = tranquil bowl of salad, lemon mint infused glass water pitcher, fresh fruit and pale mint yoga mat on a sunny garden terrace. ROW TWO: left = cute pink retro film camera with a satin strap and little instant printed photos of the seaside and a bouquet of dried flowers, peach background. Center = desktop still life of an open blank pink spiral planner, pencil, sticky notes, washi tape and little tulips on gingham pink tablecloth. Right = a glorious winding hillside path of stepping stones through poppies toward the summit of a green mountain with a little coral flag, peach sunrise, blue sky. ROW THREE: left = warm amber glowing crescent-shaped brass lantern on dark indigo blue prayer rug, night stars through ornate window arch overlooking distant mosque lights and jasmine. Center = a glass hourglass with pink sand sitting between pink flowers and books on a desk by the window, afternoon sunlight. Right = white rabbit nestled among hollyhocks and daisies in a lively English cottage garden, clear sky. No people.",
+      "transparent_background": false,
+      "files": [
+        "shelf.webp",
+        "bedroom.webp",
+        "terrace.webp",
+        "snapshots.webp",
+        "desk.webp",
+        "summit.webp",
+        "evening.webp",
+        "sand.webp",
+        "garden.webp"
+      ]
+    },
+    {
+      "prompt": "One square transparent sticker atlas for a feminine personal planner. Strict regular invisible grid exactly 4 columns by 4 rows, 16 isolated exquisitely detailed diecut stickers centered in their equal cells. Keep generous empty space between stickers all around. Soft saturated pastels, charming hand painted watercolor & gouache with warm deep brown colored pencil outlines, fine grain paper and white die cut borders. Original Korean stationery illustration. No text, writing, numbers or letters, no background, no visible lines of the grid. ROW ONE left to right: a pink lace-up running shoe with wing, a round lilac sleeping mask with embroidered eyelids, a pink lotion pump bottle with a daisy, a small bowl of berries and yogurt. ROW TWO left to right: turquoise prayer beads with a gold tassel, a closed ornamental emerald book on a carved wooden stand (no lettering), a white and turquoise mosque with a golden dome, a wooden prayer mat rolled partly open with star and gold fringe. ROW THREE left to right: a pink hourglass, tiny brass alarm clock with a bow, a mint suitcase with vintage travel stickers, a vintage pink fountain pen and bottle of ink. ROW FOUR left to right: a pink floral coin purse with gold clasp and a coin, mint green calculator, stack of shiny gold coins, a tiny pastel yellow shopping bag with pink tissue paper. Strict even grid spacing with no objects touching.",
+      "transparent_background": true,
+      "files": [
+        "shoes.webp",
+        "mask.webp",
+        "lotion.webp",
+        "bowl.webp",
+        "beads.webp",
+        "quran.webp",
+        "mosque.webp",
+        "mat.webp",
+        "hourglass.webp",
+        "alarm.webp",
+        "suitcase.webp",
+        "ink.webp",
+        "purse.webp",
+        "calculator.webp",
+        "coins.webp",
+        "bag.webp"
+      ]
+    }
+  ]
+}

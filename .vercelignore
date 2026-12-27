@@ -1,0 +1,26 @@
+# Sensitive local signing keys (never upload to Vercel)
+.android-signing/
+
+# Environment files
+.env
+.env.local
+.env*.local
+
+# Local build & cache artifacts
+node_modules
+.next
+out
+dist
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+
+# Non-web directories not required for Next.js deployment
+native/
+design/
+tests/
+supabase/
+
+# OS / docs
+.DS_Store

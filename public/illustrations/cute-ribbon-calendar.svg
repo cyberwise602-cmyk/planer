@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF8FA"/>
+  <circle cx="120" cy="124" r="76" fill="#FDEEF2"/>
+  <ellipse cx="120" cy="192" rx="62" ry="10" fill="#F1D5DF"/>
+  <!-- Cute Pastel Calendar Body -->
+  <rect x="62" y="72" width="116" height="108" rx="20" fill="#FFFFFF" stroke="#DFB5C2" stroke-width="2.5"/>
+  <path d="M62 92c0-11 9-20 20-20h76c11 0 20 9 20 20v16H62V92z" fill="#F29CB3"/>
+  <!-- Rings -->
+  <rect x="84" y="58" width="10" height="24" rx="5" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <rect x="115" y="58" width="10" height="24" rx="5" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <rect x="146" y="58" width="10" height="24" rx="5" fill="#F4C77B" stroke="#C99240" stroke-width="2"/>
+  <!-- Kawaii Face in Top Banner -->
+  <circle cx="106" cy="92" r="2.6" fill="#5A2837"/>
+  <circle cx="134" cy="92" r="2.6" fill="#5A2837"/>
+  <path d="M116 94q4 3 8 0" stroke="#5A2837" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Pastel Day Squares + Heart Marked Day -->
+  <rect x="76" y="120" width="16" height="14" rx="5" fill="#FCEEF2"/>
+  <rect x="100" y="120" width="16" height="14" rx="5" fill="#FCEEF2"/>
+  <rect x="124" y="120" width="16" height="14" rx="5" fill="#FCEEF2"/>
+  <rect x="148" y="120" width="16" height="14" rx="5" fill="#EFE6F9"/>
+  <rect x="76" y="144" width="16" height="14" rx="5" fill="#EEF7F1"/>
+  <rect x="100" y="144" width="16" height="14" rx="5" fill="#F9B4C7"/>
+  <path d="M108 149c-1.5-2-4.5-.5-3.5 2 1 2 3.5 3.5 3.5 3.5s2.5-1.5 3.5-3.5c1-2.5-2-4-3.5-2z" fill="#FFFFFF"/>
+  <rect x="124" y="144" width="16" height="14" rx="5" fill="#FDF2E1"/>
+  <rect x="148" y="144" width="16" height="14" rx="5" fill="#FCEEF2"/>
+  <!-- Sparkles -->
+  <path d="M52 72l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#E8B474"/>
+  <circle cx="192" cy="126" r="4.5" fill="#F4A5BA"/>
+</svg>

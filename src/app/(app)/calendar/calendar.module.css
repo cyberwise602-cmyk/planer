@@ -1,0 +1,225 @@
+.calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-top: 10px;
+}
+
+/* A different illustrated calendar leaf for each month. */
+.cover {
+  position: relative;
+  isolation: isolate;
+  border-radius: 20px;
+  background: var(--surface-alt);
+}
+.cover > img {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  mask-image: linear-gradient(to right, black 50%, transparent 90%);
+  z-index: -1;
+}
+:global([dir="ltr"]) .cover > img { mask-image: linear-gradient(to left, black 50%, transparent 90%); }
+.rings {
+  position: absolute;
+  inset: -7px 5% auto;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+.rings i {
+  width: 7px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #b77d44, #ffedbe 45%, #da9b59 90%);
+  box-shadow: 0 2px 1px #61341950;
+}
+.caption {
+  width: 56%;
+  text-align: center;
+  padding: clamp(20px, 4vw, 30px) 2px 14px;
+}
+.caption h1 {
+  font: 700 clamp(26px, 6.8vw, 36px)/1.5 var(--editorial-font);
+  text-wrap: balance;
+  margin-bottom: 4px;
+}
+.caption h1 span { font: 400 .78em Georgia, serif; color: var(--primary); }
+
+.arrows, .toolbar, .legend, .legend span, .dateHeading, .dateHeading button,
+.holiday, .quiet, .entry, .entry button, .occasions button, .week button, .files, .files button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arrows { justify-content: center; gap: 2px; }
+.arrows button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 750;
+  border-radius: 24px;
+}
+.arrows button:not([aria-label]) { background: var(--surface); padding-inline: 13px; }
+.toolbar { gap: 14px; }
+.toolbar [role="tablist"] { flex: 1; justify-content: space-between; gap: 8px; border: none; }
+.toolbar > button { flex: none; width: 42px; height: 42px; }
+
+.weekdays, .days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.weekdays {
+  color: var(--primary);
+  background: var(--wash);
+  border-radius: 12px;
+  font-weight: 700;
+  padding-block: 8px;
+  font-size: clamp(11px, 3vw, 13px);
+}
+.days { touch-action: pan-y; row-gap: 3px; padding-top: 8px; }
+.days button {
+  display: grid;
+  justify-items: center;
+  padding-block: 1px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 12px;
+}
+.number {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  border-radius: 50%;
+  width: min(100%, 36px);
+  height: 36px;
+}
+.days [data-outside="true"] { color: var(--muted); opacity: .62; }
+.days [aria-current="date"]:not([aria-pressed="true"]) .number {
+  color: var(--primary);
+  font-weight: 800;
+  background: var(--surface-alt);
+  outline: 1px dashed currentColor;
+  outline-offset: -2px;
+}
+.days [aria-pressed="true"] .number { color: var(--primary-text); font-weight: 800; }
+.flower {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--primary);
+  filter: drop-shadow(0 2px 2px var(--border));
+  z-index: -1;
+}
+.markers { display: flex; align-items: center; height: 10px; gap: 3px; }
+.dot, .dash { display: inline-block; height: 5px; border-radius: 3px; }
+.dot { width: 5px; background: var(--primary); }
+:global([data-color-mode="dark"]) .dot { box-shadow: inset 0 0 0 1px var(--muted); }
+.dash { width: 9px; height: 3px; background: var(--success); }
+.star { color: var(--warning); fill: var(--accent); flex: none; }
+.legend { justify-content: center; gap: 20px; font-size: 12px; color: var(--muted); padding-block: 6px 12px; border-bottom: 1px solid var(--hairline); }
+.legend span { gap: 5px; }
+
+.agenda { display: grid; gap: 14px; }
+.dateHeading > img { width: 45px; height: 45px; rotate: 5deg; }
+.dateHeading h2 { font: 700 21px/1.5 var(--editorial-font); }
+.dateHeading p, .entry small, .entry p { display: block; color: var(--muted); font-size: 13px; }
+.dateHeading button {
+  margin-inline-start: auto;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 44px;
+  gap: 4px;
+  flex: none;
+}
+.prayers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--wash);
+  border-radius: 16px;
+  text-align: center;
+  padding-block: 10px;
+  font-size: 12px;
+}
+.prayers > div + div { border-inline-start: 1px solid var(--border); }
+.prayers bdi { display: block; color: var(--primary); font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.holiday { font-weight: 700; color: var(--primary); font-size: 14px; }
+.quiet { text-align: start; font: 700 19px/1.6 var(--editorial-font); padding-block: 6px; gap: 12px; }
+.quiet small { display: block; font: 600 13px var(--app-font); color: var(--primary); }
+.quiet svg, .entry > button { margin-inline-start: auto; flex: none; color: var(--muted); }
+
+.timeline { min-width: 0; }
+.entry, .week button { padding-block: 10px; gap: 12px; }
+.entry + .entry, .week button + button, .occasions { border-top: 1px dashed var(--border); }
+.entry time { min-width: 52px; font-size: 13px; color: var(--muted); }
+.entry > div { border-inline-start: 3px solid; padding-inline-start: 12px; min-width: 0; }
+.entry button { min-height: 42px; text-align: start; }
+.entry button span { display: grid; place-items: center; width: 19px; height: 19px; flex: none; border: 1px solid var(--muted); border-radius: 6px; }
+.entry [aria-pressed="true"] { text-decoration: line-through; color: var(--muted); }
+.entry [aria-pressed="true"] span { background: var(--primary); color: var(--primary-text); border: 0; }
+.occasions { padding-top: 12px; }
+.occasions h3 { font-weight: 750; }
+.occasions button { min-height: 42px; text-align: start; font-size: 14px; }
+.occasions b { color: var(--primary); min-width: 20px; }
+
+.week button { width: 100%; text-align: start; font-size: 14px; }
+.week .stamp {
+  display: grid;
+  text-align: center;
+  width: 62px;
+  padding-block: 6px;
+  flex: none;
+  border-radius: 16px;
+  background: var(--wash);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+.stamp strong { font-size: 18px; }
+.week [data-selected="true"] .stamp { background: var(--primary); color: var(--primary-text); }
+
+.year, .eventTypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.year button, .eventTypes button { display: flex; align-items: center; flex-direction: column; border-radius: 14px; padding-bottom: 6px; }
+.year img { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 14px; }
+.year strong { font: 700 18px var(--editorial-font); margin-top: 6px; }
+.year small { font-size: 12px; color: var(--muted); }
+.year [aria-pressed="true"], .eventTypes [aria-pressed="true"] { background: var(--wash); color: var(--primary); }
+.files { justify-content: center; gap: 24px; }
+.files button { font-size: 12px; color: var(--muted); min-height: 44px; }
+.eventTypes { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 13px; font-weight: 650; }
+.eventTypes legend { margin-bottom: 8px; }
+.eventTypes button { gap: 4px; padding-top: 6px; }
+
+@media (hover: hover) {
+  .days [aria-pressed="false"]:hover .number, .arrows button:hover { background: var(--surface-alt); }
+  .week button:hover, .year button:hover, .files button:hover, .occasions button:hover { color: var(--primary); }
+}
+
+@media (max-width: 359px) {
+  .arrows button { min-width: 38px; }
+  .dateHeading > img { width: 36px; height: 36px; }
+  .dateHeading h2 { font-size: 18px; }
+  .calendar .toolbar [role="tab"] { font-size: 13px; }
+  .toolbar { gap: 8px; }
+  .markers { gap: 2px; }
+}
+
+@media (min-width: 640px) {
+  .caption { padding-block: 28px 22px; }
+  .year { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .number { width: 40px; height: 40px; }
+  .prayers { font-size: 14px; }
+  .prayers bdi { font-size: 16px; }
+}

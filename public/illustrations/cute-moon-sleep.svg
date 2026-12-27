@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FAF6FD"/>
+  <circle cx="120" cy="122" r="76" fill="#EFE6F9"/>
+  <!-- Cute Sleeping Crescent Moon -->
+  <path d="M138 62c-28 4-48 28-44 56 4 28 30 48 58 44 10-1 19-6 26-12-20 4-40-10-43-31-3-21 11-41 31-45-8-9-18-13-28-12z" fill="#FCE09B" stroke="#D9A852" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Sleeping Face on Moon -->
+  <path d="M107 112q5 4 10 0" stroke="#6E4B2B" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="105" cy="120" rx="5.5" ry="3" fill="#FF9EB6" opacity="0.65"/>
+  <path d="M114 123q4 3 8 0" stroke="#6E4B2B" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Cute Fluffy Lavender-White Cloud Cushion -->
+  <path d="M64 168h104c12 0 20-8 20-18s-8-18-18-18c-2-14-14-24-28-24-11 0-21 6-26 16-4-3-9-4-14-4-12 0-22 9-23 21-10 1-18 8-18 18 0 5 3 9 3 9z" fill="#FFFFFF" stroke="#D6C2EB" stroke-width="2.5"/>
+  <path d="M98 148q5 4 10 0M124 148q5 4 10 0" stroke="#5A426E" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="92" cy="154" rx="6" ry="3.2" fill="#F8B0C4" opacity="0.65"/>
+  <ellipse cx="140" cy="154" rx="6" ry="3.2" fill="#F8B0C4" opacity="0.65"/>
+  <path d="M112 154q4 3.5 8 0" stroke="#5A426E" stroke-width="2" stroke-linecap="round"/>
+  <!-- Hanging Stars -->
+  <path d="M72 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#F4C77B"/>
+  <path d="M178 88l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#E397B3"/>
+  <circle cx="164" cy="64" r="3.5" fill="#C9A8E8"/>
+</svg>

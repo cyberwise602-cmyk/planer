@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF7FA"/>
+  <circle cx="120" cy="122" r="76" fill="#F8E9F8"/>
+  <ellipse cx="120" cy="190" rx="54" ry="9" fill="#EBD5EC"/>
+  <!-- Cute Fluffy Smiling Heart-Cloud -->
+  <path d="M120 170c-36-22-66-46-66-76 0-22 17-38 37-38 13 0 23 7 29 17 6-10 16-17 29-17 20 0 37 16 37 38 0 30-30 54-66 76z" fill="#F9B4C7" stroke="#DC7D99" stroke-width="2.5"/>
+  <!-- Highlight shine -->
+  <ellipse cx="82" cy="80" rx="11" ry="6" transform="rotate(-28 82 80)" fill="#FFF2F6" opacity="0.75"/>
+  <!-- Smiling Kawaii Eyes & Cheeks -->
+  <path d="M94 108q7-8 14 0" stroke="#4D2936" stroke-width="3" stroke-linecap="round"/>
+  <path d="M132 108q7-8 14 0" stroke="#4D2936" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="88" cy="119" rx="9" ry="5" fill="#FF85A5" opacity="0.55"/>
+  <ellipse cx="152" cy="119" rx="9" ry="5" fill="#FF85A5" opacity="0.55"/>
+  <path d="M111 118q9 9 18 0" stroke="#4D2936" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Little Crown Blossom on Top -->
+  <g transform="translate(154 62) rotate(14)">
+    <circle cx="0" cy="-8" r="6" fill="#FFF0F5"/>
+    <circle cx="8" cy="-2" r="6" fill="#FFF0F5"/>
+    <circle cx="5" cy="7" r="6" fill="#FFF0F5"/>
+    <circle cx="-5" cy="7" r="6" fill="#FFF0F5"/>
+    <circle cx="-8" cy="-2" r="6" fill="#FFF0F5"/>
+    <circle cx="0" cy="0" r="4.5" fill="#F4C77B"/>
+  </g>
+  <!-- Floating Stars & Lavender Petals -->
+  <path d="M52 72l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#E8B474"/>
+  <path d="M192 146l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#B68FD4"/>
+  <circle cx="60" cy="154" r="4.5" fill="#FFD1B3"/>
+  <circle cx="188" cy="96" r="3.5" fill="#F4C77B"/>
+</svg>

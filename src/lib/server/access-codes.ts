@@ -1,0 +1,237 @@
+import crypto from "crypto";
+import {
+  generateReadableCode,
+  generateStatelessCode,
+  getSupabaseAdminClient,
+  hashCodeForStorage,
+  verifyStatelessCode,
+} from "@/lib/server/auth";
+
+export interface AccessCodeRecord {
+  id: string;
+  code: string;
+  label: string;
+  isActive: boolean;
+  maxUses: number;
+  usesCount: number;
+  expiresAt: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  mode: "supabase" | "stateless";
+}
+
+interface SupabaseAccessCodeRow {
+  id: string;
+  code: string;
+  code_hash: string;
+  label: string;
+  is_active: boolean;
+  max_uses: number;
+  uses_count: number;
+  used_devices: { deviceId: string; activatedAt: string }[];
+  expires_at: string | null;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+function mapRow(row: SupabaseAccessCodeRow): AccessCodeRecord {
+  return {
+    id: row.id,
+    code: row.code,
+    label: row.label,
+    isActive: row.is_active,
+    maxUses: row.max_uses,
+    usesCount: row.uses_count,
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+    mode: "supabase",
+  };
+}
+
+export async function listAccessCodes(): Promise<{ mode: "supabase" | "stateless"; codes: AccessCodeRecord[]; error?: string }> {
+  const sb = getSupabaseAdminClient();
+  if (!sb) {
+    return { mode: "stateless", codes: [] };
+  }
+  const { data, error } = await sb
+    .from("access_codes")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    // Table may not be migrated yet — gracefully report stateless fallback notice
+    return { mode: "stateless", codes: [], error: error.message };
+  }
+  return { mode: "supabase", codes: (data as SupabaseAccessCodeRow[]).map(mapRow) };
+}
+
+export async function createAccessCode(input: {
+  label: string;
+  maxUses?: number;
+  expiresInDays?: number | null;
+}): Promise<{ ok: true; record: AccessCodeRecord } | { ok: false; error: string }> {
+  const label = input.label.trim().slice(0, 120) || "مستخدمة جديدة";
+  const maxUses = Math.max(1, Math.min(100, Math.floor(input.maxUses || 1)));
+  const expiresInDays = input.expiresInDays && input.expiresInDays > 0 ? Math.min(3650, Math.floor(input.expiresInDays)) : null;
+
+  const sb = getSupabaseAdminClient();
+  if (sb) {
+    const code = generateReadableCode();
+    const expiresAt = expiresInDays ? new Date(Date.now() + expiresInDays * 86_400_000).toISOString() : null;
+    const { data, error } = await sb
+      .from("access_codes")
+      .insert({
+        code,
+        code_hash: hashCodeForStorage(code),
+        label,
+        is_active: true,
+        max_uses: maxUses,
+        uses_count: 0,
+        used_devices: [],
+        expires_at: expiresAt,
+      })
+      .select("*")
+      .single();
+
+    if (!error && data) {
+      return { ok: true, record: mapRow(data as SupabaseAccessCodeRow) };
+    }
+    // If access_codes table isn't migrated yet, fall back to stateless signed code
+    if (error && !error.message.includes("access_codes")) {
+      return { ok: false, error: error.message };
+    }
+  }
+
+  const generated = generateStatelessCode(expiresInDays);
+  return {
+    ok: true,
+    record: {
+      id: generated.codeId,
+      code: generated.code,
+      label,
+      isActive: true,
+      maxUses,
+      usesCount: 0,
+      expiresAt: generated.expiresAt,
+      createdAt: new Date().toISOString(),
+      lastUsedAt: null,
+      mode: "stateless",
+    },
+  };
+}
+
+export async function toggleAccessCode(id: string, isActive: boolean): Promise<{ ok: boolean; error?: string }> {
+  const sb = getSupabaseAdminClient();
+  if (!sb) return { ok: false, error: "supabase_required" };
+  const { error } = await sb.from("access_codes").update({ is_active: isActive }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function deleteAccessCode(id: string): Promise<{ ok: boolean; error?: string }> {
+  const sb = getSupabaseAdminClient();
+  if (!sb) return { ok: false, error: "supabase_required" };
+  const { error } = await sb.from("access_codes").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export type VerifyCodeResult =
+  | { ok: true; userId: string; codeId: string; label: string; mode: "supabase" | "stateless" }
+  | { ok: false; error: "invalid_code" | "revoked" | "expired" | "max_uses_reached" };
+
+export async function verifyAndActivateCode(rawCode: string, deviceId: string): Promise<VerifyCodeResult> {
+  const normalized = rawCode.trim().toUpperCase().replace(/\s+/g, "");
+  if (!normalized || normalized.length < 6) {
+    return { ok: false, error: "invalid_code" };
+  }
+
+  // Always check HMAC-signed stateless codes first if format matches M27-...
+  if (normalized.startsWith("M27-")) {
+    const check = verifyStatelessCode(normalized);
+    if (!check.valid) {
+      return { ok: false, error: check.expired ? "expired" : "invalid_code" };
+    }
+    return {
+      ok: true,
+      userId: check.userId!,
+      codeId: check.codeId!,
+      label: "مستخدمة",
+      mode: "stateless",
+    };
+  }
+
+  // Check Supabase DB for MY27-... codes
+  const sb = getSupabaseAdminClient();
+  if (!sb) {
+    return { ok: false, error: "invalid_code" };
+  }
+
+  const codeHash = hashCodeForStorage(normalized);
+  const { data, error } = await sb
+    .from("access_codes")
+    .select("*")
+    .eq("code_hash", codeHash)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, error: "invalid_code" };
+  }
+
+  const row = data as SupabaseAccessCodeRow;
+  if (!row.is_active) {
+    return { ok: false, error: "revoked" };
+  }
+  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
+    return { ok: false, error: "expired" };
+  }
+
+  const devices = Array.isArray(row.used_devices) ? row.used_devices : [];
+  const safeDeviceId = deviceId || crypto.randomUUID();
+  const alreadyBound = devices.some((d) => d.deviceId === safeDeviceId);
+
+  if (!alreadyBound) {
+    if (row.uses_count >= row.max_uses) {
+      return { ok: false, error: "max_uses_reached" };
+    }
+    const nextDevices = [...devices, { deviceId: safeDeviceId, activatedAt: new Date().toISOString() }];
+    await sb
+      .from("access_codes")
+      .update({
+        uses_count: row.uses_count + 1,
+        used_devices: nextDevices,
+        last_used_at: new Date().toISOString(),
+      })
+      .eq("id", row.id);
+  } else {
+    await sb
+      .from("access_codes")
+      .update({ last_used_at: new Date().toISOString() })
+      .eq("id", row.id);
+  }
+
+  return {
+    ok: true,
+    userId: `u_${row.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 16)}`,
+    codeId: row.id,
+    label: row.label,
+    mode: "supabase",
+  };
+}
+
+export async function isAccessCodeStillActive(codeId: string, mode: "supabase" | "stateless"): Promise<boolean> {
+  if (mode === "stateless") return true;
+  const sb = getSupabaseAdminClient();
+  if (!sb) return true;
+  const { data, error } = await sb
+    .from("access_codes")
+    .select("is_active, expires_at")
+    .eq("id", codeId)
+    .maybeSingle();
+  if (error) return true; // avoid locking users out on transient DB issue
+  if (!data) return false;
+  if (!data.is_active) return false;
+  if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) return false;
+  return true;
+}

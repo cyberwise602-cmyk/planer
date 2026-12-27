@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FAF7F2"/>
+  <ellipse cx="120" cy="186" rx="76" ry="12" fill="#E9E1D2"/>
+  <!-- Bottom Sage Book -->
+  <rect x="46" y="148" width="144" height="32" rx="8" fill="#4E7864"/>
+  <rect x="52" y="154" width="132" height="20" rx="4" fill="#F5EFE3"/>
+  <path d="M58 160h118M58 166h118" stroke="#D8CEBC" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="46" y="148" width="22" height="32" rx="6" fill="#375C4B"/>
+  <!-- Middle Terracotta Book -->
+  <rect x="58" y="118" width="126" height="30" rx="8" fill="#C97654"/>
+  <rect x="64" y="124" width="114" height="18" rx="4" fill="#FAF5EA"/>
+  <rect x="58" y="118" width="20" height="30" rx="6" fill="#A65A3B"/>
+  <!-- Ribbon Bookmark -->
+  <path d="M150 148v22l6-5 6 5v-22z" fill="#D6A954"/>
+  <!-- Top Gold Book -->
+  <rect x="70" y="92" width="104" height="26" rx="7" fill="#D8B36C"/>
+  <rect x="76" y="97" width="92" height="16" rx="4" fill="#FFFDF8"/>
+  <rect x="70" y="92" width="18" height="26" rx="5" fill="#B58E44"/>
+  <!-- Round Reading Glasses -->
+  <circle cx="96" cy="82" r="14" stroke="#2C4E68" stroke-width="3.5" fill="#EBF4F7" fill-opacity="0.7"/>
+  <circle cx="132" cy="82" r="14" stroke="#2C4E68" stroke-width="3.5" fill="#EBF4F7" fill-opacity="0.7"/>
+  <path d="M110 82c2-3 6-3 8 0" stroke="#2C4E68" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Tiny Potted Plant -->
+  <path d="M164 118h20l-3 18h-14z" fill="#C97654"/>
+  <rect x="162" y="114" width="24" height="6" rx="3" fill="#B25F3E"/>
+  <path d="M174 114c-2-14-12-20-16-14 4 10 10 14 16 14z" fill="#6F8B74"/>
+  <path d="M174 114c4-16 14-20 17-13-4 9-10 13-17 13z" fill="#4B725B"/>
+  <path d="M174 114c0-18-4-26 2-26 5 0 3 12-2 26z" fill="#82A286"/>
+  <!-- Sparkles -->
+  <path d="M56 76l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D6B98C"/>
+  <circle cx="182" cy="70" r="3" fill="#E6B450"/>
+</svg>

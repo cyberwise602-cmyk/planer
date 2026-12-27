@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFFBF5"/>
+  <circle cx="120" cy="122" r="76" fill="#FDF2E1"/>
+  <ellipse cx="120" cy="192" rx="52" ry="9" fill="#EFE0CA"/>
+  <!-- Cute Chubby Smiling Golden Star -->
+  <path d="M120 48l19 40 44 6-32 31 8 44-39-21-39 21 8-44-32-31 44-6 19-40z" fill="#FCE09B" stroke="#DBA54A" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Kawaii Face -->
+  <circle cx="106" cy="116" r="4.2" fill="#5A3C22"/>
+  <circle cx="104.8" cy="114.6" r="1.4" fill="#FFFFFF"/>
+  <circle cx="134" cy="116" r="4.2" fill="#5A3C22"/>
+  <circle cx="132.8" cy="114.6" r="1.4" fill="#FFFFFF"/>
+  <ellipse cx="96" cy="125" rx="7" ry="4" fill="#FF9EB6" opacity="0.7"/>
+  <ellipse cx="144" cy="125" rx="7" ry="4" fill="#FF9EB6" opacity="0.7"/>
+  <path d="M114 124q6 5.5 12 0" stroke="#5A3C22" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Cute Tiny Pink Bow on Top -->
+  <path d="M118 58c-10-8-18 2-8 10 8-2 8-10 8-10z" fill="#F29CB3"/>
+  <path d="M122 58c10-8 18 2 8 10-8-2-8-10-8-10z" fill="#F29CB3"/>
+  <circle cx="120" cy="62" r="4" fill="#D46B84"/>
+  <!-- Floating Mini Hearts & Sparkles -->
+  <path d="M56 76c-3-4-9-1-7 4 2 4.5 7 7.5 7 7.5s5-3 7-7.5c2-5-4-8-7-4z" fill="#F4A5BA"/>
+  <path d="M186 154c-3-4-9-1-7 4 2 4.5 7 7.5 7 7.5s5-3 7-7.5c2-5-4-8-7-4z" fill="#E397B3"/>
+  <circle cx="184" cy="76" r="4" fill="#C9A8E8"/>
+  <circle cx="58" cy="156" r="3.5" fill="#9ED2B8"/>
+</svg>

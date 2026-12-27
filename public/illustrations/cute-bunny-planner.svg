@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF7F8"/>
+  <circle cx="120" cy="126" r="78" fill="#FFEAF0"/>
+  <ellipse cx="120" cy="196" rx="58" ry="10" fill="#F2D2DC"/>
+  <!-- Cute Bunny Ears -->
+  <ellipse cx="96" cy="64" rx="16" ry="38" transform="rotate(-12 96 64)" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2.5"/>
+  <ellipse cx="96" cy="66" rx="8" ry="25" transform="rotate(-12 96 66)" fill="#FBCAD8"/>
+  <ellipse cx="144" cy="64" rx="16" ry="38" transform="rotate(12 144 64)" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2.5"/>
+  <ellipse cx="144" cy="66" rx="8" ry="25" transform="rotate(12 144 66)" fill="#FBCAD8"/>
+  <!-- Pink Ribbon Bow on Ear -->
+  <path d="M138 56c-10-8-18 2-8 10 8-2 8-10 8-10z" fill="#E37B96"/>
+  <path d="M142 56c12-6 16 6 4 11-6-4-4-11-4-11z" fill="#E37B96"/>
+  <circle cx="140" cy="60" r="4" fill="#C95978"/>
+  <!-- Bunny Head & Body -->
+  <ellipse cx="120" cy="158" rx="42" ry="36" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2.5"/>
+  <ellipse cx="120" cy="112" rx="46" ry="40" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2.5"/>
+  <!-- Kawaii Face -->
+  <circle cx="103" cy="110" r="4.5" fill="#4A2B35"/>
+  <circle cx="101.5" cy="108.5" r="1.5" fill="#FFFFFF"/>
+  <circle cx="137" cy="110" r="4.5" fill="#4A2B35"/>
+  <circle cx="135.5" cy="108.5" r="1.5" fill="#FFFFFF"/>
+  <ellipse cx="92" cy="119" rx="7.5" ry="4.5" fill="#FFB8C9" opacity="0.75"/>
+  <ellipse cx="148" cy="119" rx="7.5" ry="4.5" fill="#FFB8C9" opacity="0.75"/>
+  <ellipse cx="120" cy="115" rx="3.2" ry="2.2" fill="#E37B96"/>
+  <path d="M115 120q5 4.5 10 0" stroke="#4A2B35" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Tiny Pink Planner Held by Paws -->
+  <rect x="86" y="146" width="68" height="44" rx="10" fill="#F4A5BA" stroke="#C96A82" stroke-width="2.2"/>
+  <rect x="92" y="152" width="56" height="32" rx="6" fill="#FFFDFB"/>
+  <path d="M120 152v32" stroke="#F4C7D4" stroke-width="2"/>
+  <!-- Little Heart on Notebook -->
+  <path d="M106 165c-2.5-3.5-7.5-1-6 3 1.5 3.5 6 6 6 6s4.5-2.5 6-6c1.5-4-3.5-6.5-6-3z" fill="#E37B96"/>
+  <path d="M127 162h15M127 169h12M127 176h14" stroke="#E5C0CA" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Paws -->
+  <ellipse cx="86" cy="164" rx="10" ry="8" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2"/>
+  <ellipse cx="154" cy="164" rx="10" ry="8" fill="#FFFFFF" stroke="#E5BFC9" stroke-width="2"/>
+  <!-- Sparkles & Hearts -->
+  <path d="M54 90l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#E8B474"/>
+  <path d="M188 102c-3-4-9-1-7 4 2 4.5 7 7.5 7 7.5s5-3 7-7.5c2-5-4-8-7-4z" fill="#F4A5BA"/>
+  <circle cx="62" cy="144" r="3.5" fill="#F7C77E"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="116" fill="#6F8B74"/>
+  <rect x="34" y="34" width="444" height="444" rx="92" fill="#F8F7F2" fill-opacity="0.12" stroke="#F8F7F2" stroke-opacity="0.28" stroke-width="4"/>
+  <path d="M256 128c-62 46-96 106-96 168 0 42 36 74 96 74s96-32 96-74c0-62-34-122-96-168Z" fill="#F8F7F2"/>
+  <path d="M256 178v172" stroke="#6F8B74" stroke-width="12" stroke-linecap="round"/>
+  <path d="M256 244l-42-26M256 286l46-28M256 294l-38-20" stroke="#6F8B74" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="348" cy="146" r="22" fill="#D6B98C"/>
+  <text x="256" y="428" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" fill="#F8F7F2" letter-spacing="4">2027</text>
+</svg>

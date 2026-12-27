@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FAF7F2"/>
+  <ellipse cx="118" cy="190" rx="68" ry="11" fill="#EAE2D3"/>
+  <!-- Wooden Hourglass Frame -->
+  <rect x="74" y="48" width="84" height="12" rx="6" fill="#B5754A"/>
+  <rect x="74" y="176" width="84" height="12" rx="6" fill="#B5754A"/>
+  <rect x="82" y="60" width="6" height="116" rx="3" fill="#C98A5C"/>
+  <rect x="144" y="60" width="6" height="116" rx="3" fill="#C98A5C"/>
+  <!-- Glass Bulbs -->
+  <path d="M90 60h52c0 34-18 48-26 58 8 10 26 24 26 58H90c0-34 18-48 26-58-8-10-26-24-26-58z" fill="#EEF6F4" stroke="#8FB4A5" stroke-width="3"/>
+  <!-- Top Sand -->
+  <path d="M97 82c12-4 26-4 38 0-3 18-13 27-19 34-6-7-16-16-19-34z" fill="#E3BC70"/>
+  <!-- Falling Sand Stream -->
+  <path d="M116 116v42" stroke="#D9A84F" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/>
+  <!-- Bottom Sand Mound -->
+  <path d="M94 176c4-18 14-26 22-26s18 8 22 26H94z" fill="#D9A84F"/>
+  <!-- Cozy Leaf Plant on the Side -->
+  <path d="M160 162h24l-4 24h-16z" fill="#3E6250"/>
+  <rect x="158" y="157" width="28" height="7" rx="3.5" fill="#2B493B"/>
+  <path d="M172 157c-4-16-16-22-18-14 4 10 11 14 18 14z" fill="#6F9479"/>
+  <path d="M172 157c5-18 16-22 19-14-4 10-12 14-19 14z" fill="#4D7A62"/>
+  <path d="M172 157c0-20-3-29 3-28 5 1 2 14-3 28z" fill="#8BB093"/>
+  <!-- Sparkles -->
+  <path d="M58 88l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#D6B98C"/>
+  <circle cx="176" cy="76" r="3.5" fill="#E6B450"/>
+  <circle cx="66" cy="134" r="2.5" fill="#C97654"/>
+</svg>

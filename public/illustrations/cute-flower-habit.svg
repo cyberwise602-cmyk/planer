@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#FFF9F7"/>
+  <circle cx="120" cy="126" r="76" fill="#EEF7F1"/>
+  <ellipse cx="120" cy="194" rx="54" ry="9" fill="#DCEADE"/>
+  <!-- Cute Smiling Pink Pot -->
+  <path d="M84 140h72l-9 48c-1 5-5 8-10 8h-34c-5 0-9-3-10-8l-9-48z" fill="#F5A9BE" stroke="#D1738E" stroke-width="2.4"/>
+  <rect x="76" y="130" width="88" height="16" rx="8" fill="#FBC2D2" stroke="#D1738E" stroke-width="2.4"/>
+  <!-- Pot Kawaii Face -->
+  <circle cx="106" cy="164" r="3.5" fill="#4D2936"/>
+  <circle cx="134" cy="164" r="3.5" fill="#4D2936"/>
+  <ellipse cx="97" cy="171" rx="6" ry="3.5" fill="#FF85A5" opacity="0.6"/>
+  <ellipse cx="143" cy="171" rx="6" ry="3.5" fill="#FF85A5" opacity="0.6"/>
+  <path d="M114 168q6 5 12 0" stroke="#4D2936" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Stem & Leaves -->
+  <path d="M120 130V84" stroke="#5E9C7B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120 116c-22-4-34-18-26-26 12-6 24 8 26 26z" fill="#7BB897" stroke="#548E6F" stroke-width="2"/>
+  <path d="M120 108c22-4 34-18 26-26-12-6-24 8-26 26z" fill="#6AA887" stroke="#548E6F" stroke-width="2"/>
+  <!-- Blooming Cute Rose Flower -->
+  <g transform="translate(120 74)">
+    <circle cx="0" cy="-16" r="13" fill="#FFD3E0" stroke="#DC839D" stroke-width="2"/>
+    <circle cx="15" cy="-5" r="13" fill="#FFD3E0" stroke="#DC839D" stroke-width="2"/>
+    <circle cx="10" cy="13" r="13" fill="#FFD3E0" stroke="#DC839D" stroke-width="2"/>
+    <circle cx="-10" cy="13" r="13" fill="#FFD3E0" stroke="#DC839D" stroke-width="2"/>
+    <circle cx="-15" cy="-5" r="13" fill="#FFD3E0" stroke="#DC839D" stroke-width="2"/>
+    <circle cx="0" cy="0" r="12" fill="#FBE09B" stroke="#D9A852" stroke-width="2"/>
+    <circle cx="-4" cy="-1" r="1.8" fill="#5C3B28"/>
+    <circle cx="4" cy="-1" r="1.8" fill="#5C3B28"/>
+    <path d="M-3 3q3 3 6 0" stroke="#5C3B28" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <!-- Sparkles -->
+  <path d="M62 72l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#E8B474"/>
+  <circle cx="178" cy="78" r="4" fill="#F4A5BA"/>
+</svg>
