@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BatteryFull, CheckCircle2, ChevronLeft, Download, Heart, Menu, Plus, Share, Signal, Smartphone, Wifi, X } from "lucide-react";
+import { BatteryFull, CheckCircle2, Download, Heart, Menu, Plus, Share, Signal, Smartphone, Wifi, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { diaryImage } from "@/components/ui/DiaryArt";
 import styles from "./landing.module.css";
@@ -120,7 +120,6 @@ export default function LandingPage() {
           <nav id="links" className={styles.links} data-open={menu} aria-label="أقسام الصفحة" onClick={() => setMenu(false)}>
             <a href="#home">الرئيسية</a>
             <a href="#features">المميزات</a>
-            <button onClick={() => showGuide(device)}>طريقة التثبيت</button>
             <a href="#faq">الأسئلة الشائعة</a>
           </nav>
           <button type="button" onClick={() => showGuide(device)} className={styles.open}><Download size={18} /> تثبيت التطبيق</button>
@@ -157,13 +156,9 @@ export default function LandingPage() {
                   <Download/> تثبيت التطبيق
                 </button>
               )}
-              <button type="button" onClick={() => showGuide(device)} className={styles.secondary}>طريقة التثبيت <ChevronLeft size={16}/></button>
             </div>
             <div className={styles.note}>
               <span><Smartphone size={16}/> أندرويد وآيفون والكمبيوتر</span>
-              <button aria-haspopup="dialog" onClick={() => showGuide(device)}>
-                خطوات التثبيت <ChevronLeft size={15}/>
-              </button>
             </div>
           </div>
           <Preview/>
