@@ -11,6 +11,7 @@ import { diaryImage, Sticker, type StickerName } from "@/components/ui/DiaryArt"
 import { Bell, CheckCircle2, CircleAlert, Info, Plus, Search, TriangleAlert, WifiOff, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { AccessGate } from "@/components/layout/AccessGate";
+import { FirstVisit } from "@/components/layout/FirstVisit";
 import { ReminderEngine } from "@/components/layout/ReminderEngine";
 
 const QuickAddSheet = dynamic(
@@ -95,6 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <AccessGate>
+    <FirstVisit>
     <div className="app-shell-frame" data-page={family} suppressHydrationWarning>
       <header className="mast pt-safe no-print">
         <Link href="/dashboard" className="wordmark"><Sticker name="bow" className="size-10"/><span dir="ltr"><i>My</i> {profile.activeYear}</span>
@@ -130,6 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CelebrationHost />
       <ToastHost />
     </div>
+    </FirstVisit>
     </AccessGate>
   );
 }

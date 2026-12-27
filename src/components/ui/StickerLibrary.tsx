@@ -1,26 +1,28 @@
 import { MOOD_OPTIONS } from "@/lib/constants";
-import { stationery, Sticker } from "./DiaryArt";
-import { ORIGINAL_STICKERS } from "./Illustrations";
+import { smallDrawings, stationery, Sticker } from "./DiaryArt";
 
 type LibrarySticker = { id: string; label: string; art: React.ReactNode };
 
-export const stickerSets: { name: string; items: LibrarySticker[] }[] = [
+export const stickerSets: { id: string; name: string; items: LibrarySticker[] }[] = [
   {
+    id: "diary",
     name: "تفاصيل يومي",
     items: (Object.keys(stationery) as Array<keyof typeof stationery>).map(key => ({
       id: `diary/${key}`, label: stationery[key], art: <Sticker name={key}/>,
     })),
   },
   {
+    id: "mood",
     name: "مشاعري",
     items: MOOD_OPTIONS.map(mood => ({
       id: `mood/${mood.key}`, label: mood.ar, art: <Sticker name={mood.key}/>,
     })),
   },
   {
+    id: "classic",
     name: "رسوم صغيرة",
-    items: ORIGINAL_STICKERS.map(item => ({
-      id: `classic/${item.key}`, label: item.labelAr, art: item.svg,
+    items: (Object.keys(smallDrawings) as Array<keyof typeof smallDrawings>).map(id => ({
+      id, label: smallDrawings[id], art: <Sticker name={id}/>,
     })),
   },
 ];

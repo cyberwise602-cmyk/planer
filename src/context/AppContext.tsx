@@ -78,6 +78,7 @@ import {
   idbLogAudit,
   idbRemoveSyncItem,
   idbSet,
+  saveWelcome,
   setActiveStorageNamespace,
 } from "@/lib/db/indexeddb";
 import {
@@ -339,6 +340,7 @@ interface AppContextValue {
   notify: (text: string, tone?: ToastMessage["tone"], undoAction?: () => void) => void;
   dismissToast: (id: string) => void;
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
+  finishWelcome: (name: string, themeId: UserPreferences["themeId"]) => Promise<void>;
   updatePreferences: (patch: Partial<UserPreferences>) => Promise<void>;
   upsertItem: <K extends CollectionName>(collection: K, item: CollectionMap[K][number]) => Promise<void>;
   removeItem: <K extends CollectionName>(collection: K, id: string, allowUndo?: boolean) => Promise<void>;
@@ -367,7 +369,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [hydrated, setHydrated] = useState(false);
+  const [loadedUser, setLoadedUser] = useState<string | null>();
   const [isOnline, setIsOnline] = useState(true);
   const [syncPendingCount, setSyncPendingCount] = useState(0);
   const [profile, setProfile] = useState<UserProfile>(() => createDefaultProfile());
@@ -379,6 +381,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [privacyUnlocked, setPrivacyUnlocked] = useState(false);
   const [activeAccessUser, setActiveAccessUser] = useState<ActiveAccessUser | null>(() => getCachedActiveUser());
+  const hydrated = loadedUser === (activeAccessUser?.userId ?? null);
   const dataRef = useRef(data);
   dataRef.current = data;
 
@@ -430,7 +433,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const userNamespace = activeAccessUser?.userId || null;
     setActiveStorageNamespace(userNamespace);
-    setHydrated(false);
+    setLoadedUser(undefined);
     setPrivacyUnlocked(false);
     setData(EMPTY_COLLECTIONS);
     setProfile(createDefaultProfile());
@@ -455,6 +458,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         let resolvedProfile = storedProfile ?? {
           ...createDefaultProfile(),
           id: userNamespace,
+          firstVisitPending: true,
           fullName: activeAccessUser?.label && activeAccessUser.label !== "مستخدمة" ? activeAccessUser.label : "",
         };
         if (!storedProfile) {
@@ -477,6 +481,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
+        if (!active) return;
         setProfile(resolvedProfile);
         if (storedPrefs) {
           let nextPrefs: UserPreferences = {
@@ -487,7 +492,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const blushKey = `my2027_blush_v1_${userNamespace}`;
           if (typeof window !== "undefined" && !window.localStorage.getItem(blushKey)) {
             window.localStorage.setItem(blushKey, "1");
-            if (nextPrefs.themeId === "botanical") {
+            if (nextPrefs.themeId === "botanical" && resolvedProfile.firstVisitPending === undefined) {
               nextPrefs = { ...nextPrefs, themeId: "soft-pink" };
               await idbSet("preferences", nextPrefs);
             }
@@ -508,7 +513,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error("Hydration failed:", err);
       } finally {
-        if (active) setHydrated(true);
+        if (active) setLoadedUser(userNamespace);
       }
     })();
 
@@ -668,6 +673,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  const finishWelcome = useCallback(async (name: string, themeId: UserPreferences["themeId"]) => {
+    const owner = activeAccessUser?.userId;
+    if (!hydrated || !owner || !name.trim() || owner !== getCachedActiveUser()?.userId) {
+      throw new Error("Profile not ready");
+    }
+    const updatedAt = new Date().toISOString();
+    const nextProfile = { ...profile, fullName: name.trim(), firstVisitPending: false, updatedAt };
+    const nextPrefs = { ...preferences, themeId, updatedAt };
+    await saveWelcome(nextProfile, nextPrefs);
+    if (owner !== getCachedActiveUser()?.userId) return;
+    setProfile(nextProfile);
+    setPreferences(nextPrefs);
+  }, [activeAccessUser, hydrated, profile, preferences]);
 
   const updatePreferences = useCallback(async (patch: Partial<UserPreferences>) => {
     setPreferences((prev) => {
@@ -861,6 +880,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...profile,
             ...parsed.profile,
             id: profile.id,
+            firstVisitPending: profile.firstVisitPending,
             role: profile.role, isGuest: profile.isGuest, email: profile.email,
             updatedAt: new Date().toISOString(),
           };
@@ -967,6 +987,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toasts,
       notify,
       dismissToast,
+      finishWelcome,
       updateProfile,
       updatePreferences,
       upsertItem,
@@ -1002,6 +1023,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toasts,
       notify,
       dismissToast,
+      finishWelcome,
       updateProfile,
       updatePreferences,
       upsertItem,

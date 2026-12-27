@@ -95,6 +95,21 @@
         "coins.webp",
         "bag.webp"
       ]
+    },
+    {
+      "files": [
+        "classic/leaf.webp",
+        "classic/bloom.webp",
+        "classic/tulip.webp",
+        "classic/lavender.webp",
+        "classic/crescent.webp",
+        "classic/lantern.webp",
+        "classic/stamp.webp",
+        "classic/book.webp",
+        "classic/cup.webp"
+      ],
+      "prompt": "Square 1:1 transparent sticker atlas for a premium feminine paper planner. STRICT REGULAR GRID of exactly NINE isolated die-cut stickers arranged in THREE columns and THREE rows, each centered inside its own equal square cell with generous transparent margin on all sides. No touching, no overlap, no visible grid lines, no shadows on the ground. Each an exquisitely hand-painted Korean stationery gouache illustration with detailed deep warm umber pencil outlines, thin continuous white die-cut border around each silhouette. Charming tiny highlights and soft textured shading, sweet coquette style, soft saturated strawberry pink, soft mint, butter yellow, lilac. Bold clean legible silhouettes even when tiny. No text or numbers. Each subject is visually distinct with balanced scale. TOP ROW from left to right: (1) diagonal sage green olive sprig with multiple slender leaves and two dark olives, tied with a little blush pink bow at the stem, (2) gorgeous open pink lotus flower with golden stamens on a green lily pad, (3) one plump golden yellow tulip with two curling green leaves and a small pale coral ribbon. MIDDLE ROW from left to right: (4) a small tied bunch of purple lavender with a satin lavender bow, (5) beautiful buttery gold crescent moon with a little ivory cloud nestled inside, sparkling star and a dangling rose pink star charm, (6) an ornate rose-pink and gold Ramadan lantern with glowing golden yellow glass panes and a gold ring handle. BOTTOM ROW from left to right: (7) scalloped glossy strawberry red wax seal embossed with a raised heart with two short pale pink ribbon tails below, (8) open little cream journal with a pink cover, strawberry bookmark, tiny pressed flowers and faint dashed ruling on pages, (9) an adorable rosy pink ceramic mug filled with hot chocolate topped by a single large white bunny shaped marshmallow with sweet dot eyes and pink cheeks, the mug has a small white heart on the front. Entire canvas has a real transparent background. NO extra objects or stray sparkles between stickers. Regular three by three square grid, space around each.",
+      "transparent_background": true
     }
   ]
 }

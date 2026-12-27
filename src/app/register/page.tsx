@@ -26,7 +26,7 @@ export default function RegisterPage() {
     if (!sb) {
       await updateProfile({ fullName, email, isGuest: true });
       notify("تم حفظ اسمك محليًا. يمكنك بدء رحلتك الآن.");
-      router.push("/onboarding");
+      router.push("/dashboard");
       return;
     }
     setLoading(true);
@@ -35,7 +35,7 @@ export default function RegisterPage() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/onboarding`,
+        emailRedirectTo: `${window.location.origin}/dashboard`,
       },
     });
     setLoading(false);

@@ -81,7 +81,7 @@ export default function StickersQuotesPage() {
       <PageHeader title="ملصقاتي" subtitle="اضغطي على ملصق لإضافته إلى لوحة رؤيتك."
         action={<Link href="/vision-board" className="index-link">لوحة رؤيتي ←</Link>} />
       {stickerSets.map(set => (
-        <section key={set.name}>
+        <section key={set.id} className="sticker-set" data-set={set.id}>
           <h2 className="font-bold mb-3">{set.name}</h2>
           <div className="sticker-sheet">
             {set.items.map(item => (

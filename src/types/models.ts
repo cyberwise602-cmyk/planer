@@ -166,6 +166,7 @@ export interface UserProfile {
   hijriOffsetDays: number;
   activeYear: number;
   wordOfTheYear: string;
+  firstVisitPending?: boolean;
   onboardingCompleted: boolean;
   onboardingStep: number;
   isGuest: boolean;

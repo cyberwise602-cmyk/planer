@@ -673,6 +673,13 @@ h2{line-height:1.6}
 .board-sticker :is(img,[role=img] svg){width:min(100%,154px);height:135px;margin:auto;object-fit:contain}
 .board-sticker{align-self:center}
 @media(max-width:389px){.sticker-sheet{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sticker-set[data-set="classic"]{container-type:inline-size}
+.sticker-set[data-set="classic"] .sticker-sheet{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sticker-set[data-set="classic"] .diary-sticker{width:clamp(60px,20cqi,78px);height:auto;aspect-ratio:1}
+@container (min-width:700px){
+  .sticker-set[data-set="classic"] .sticker-sheet{grid-template-columns:repeat(9,minmax(0,1fr))}
+  .sticker-set[data-set="classic"] .diary-sticker{width:clamp(60px,8cqi,76px)}
+}
 
 /* Illustrated chapter openings */
 .chapter-main,.year-cover{display:flex;align-items:center;gap:12px;min-width:0}

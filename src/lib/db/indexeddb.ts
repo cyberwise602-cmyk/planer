@@ -85,6 +85,18 @@ export async function idbSet(key: string, value: unknown): Promise<void> {
   await db.put("kv", value, key);
 }
 
+// A completed welcome must always reload with both the name and the selected palette.
+export async function saveWelcome(profile: UserProfile, preferences: UserPreferences) {
+  const db = await getDB();
+  if (!db) throw new Error("Local storage unavailable");
+  const tx = db.transaction("kv", "readwrite");
+  await Promise.all([
+    tx.store.put(profile, "profile"),
+    tx.store.put(preferences, "preferences"),
+    tx.done,
+  ]);
+}
+
 export async function idbDelete(key: string): Promise<void> {
   const db = await getDB();
   if (!db) return;

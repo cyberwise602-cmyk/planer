@@ -12,7 +12,20 @@ export const stationery = {
   letter: "رسالة", berries: "فراولة", basket: "سلّتي", trophy: "إنجاز",
 };
 
-export type StickerName = keyof typeof stationery | typeof MOOD_OPTIONS[number]["key"];
+// The keys are also the sticker IDs stored in memories and vision boards.
+export const smallDrawings = {
+  "classic/leaf": "غصن زيتون",
+  "classic/bloom": "زهرة لوتس",
+  "classic/tulip": "توليب ذهبي",
+  "classic/lavender": "خزامى",
+  "classic/crescent": "هلال",
+  "classic/lantern": "فانوس",
+  "classic/stamp": "ختم شمعي",
+  "classic/book": "دفتر مفتوح",
+  "classic/cup": "فنجان دافئ",
+} as const;
+
+export type StickerName = keyof typeof stationery | keyof typeof smallDrawings | typeof MOOD_OPTIONS[number]["key"];
 export const diaryImage = (name: string) => `/illustrations/diary/${name}.webp`;
 
 export function Sticker({ name, className = "" }: { name: StickerName; className?: string }) {
