@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BatteryFull, CheckCircle2, Download, Heart, Menu, Plus, Share, Signal, Smartphone, Wifi, X } from "lucide-react";
+import { BatteryFull, CheckCircle2, Download, Menu, Plus, Share, Signal, Smartphone, Wifi, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { diaryImage } from "@/components/ui/DiaryArt";
 import styles from "./landing.module.css";
@@ -131,7 +131,6 @@ export default function LandingPage() {
       <main>
         <section className={styles.hero} aria-labelledby="title">
           <div className={styles.copy}>
-            <span className={styles.kicker}><Heart size={16} fill="currentColor"/> مفكّرتكِ الشخصية لعام 2027</span>
             <h1 id="title">
               يومكِ أرتب،<br/>
               <span>وحياتكِ ألطف
