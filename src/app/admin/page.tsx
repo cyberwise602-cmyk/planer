@@ -9,6 +9,8 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
+  MessageSquare,
   Plus,
   Power,
   RefreshCw,
@@ -31,6 +33,32 @@ interface AccessCodeItem {
   lastUsedAt: string | null;
   mode: "supabase" | "stateless";
 }
+
+interface SupportTicketItem {
+  id: string;
+  email: string | null;
+  subject: string;
+  message: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  senderLabel: string | null;
+  accessCodeId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const TICKET_STATUS_LABELS: Record<SupportTicketItem["status"], string> = {
+  open: "مفتوحة",
+  in_progress: "قيد المتابعة",
+  resolved: "تم الحل",
+  closed: "مغلقة",
+};
+
+const TICKET_STATUS_COLORS: Record<SupportTicketItem["status"], string> = {
+  open: "bg-rose-100 text-rose-800",
+  in_progress: "bg-amber-100 text-amber-800",
+  resolved: "bg-emerald-100 text-emerald-800",
+  closed: "bg-stone-200 text-stone-700",
+};
 
 const LOCAL_HISTORY_KEY = "my2027_admin_issued_codes_v1";
 
@@ -75,11 +103,18 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<"codes" | "support">("codes");
   const [mode, setMode] = useState<"supabase" | "stateless">("stateless");
   const [codes, setCodes] = useState<AccessCodeItem[]>([]);
   const [loadingCodes, setLoadingCodes] = useState(false);
   const [modeWarning, setModeWarning] = useState("");
   const [health, setHealth] = useState<{ integrations?: Record<string, boolean> } | null>(null);
+
+  const [supportMode, setSupportMode] = useState<"supabase" | "unconfigured">("unconfigured");
+  const [supportError, setSupportError] = useState("");
+  const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
+  const [ticketFilter, setTicketFilter] = useState<"all" | SupportTicketItem["status"]>("all");
 
   const [label, setLabel] = useState("");
   const [maxUses, setMaxUses] = useState(1);
@@ -112,6 +147,25 @@ export default function AdminPage() {
     }
   }, []);
 
+  const fetchTickets = useCallback(async () => {
+    setLoadingTickets(true);
+    try {
+      const res = await fetch("/api/admin/support", { cache: "no-store" });
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      const json = await res.json();
+      setSupportMode(json.mode || "unconfigured");
+      setSupportError(json.error || "");
+      setTickets(Array.isArray(json.tickets) ? json.tickets : []);
+    } catch {
+      setSupportMode("unconfigured");
+    } finally {
+      setLoadingTickets(false);
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
@@ -119,7 +173,7 @@ export default function AdminPage() {
         const json = await res.json();
         setAuthenticated(Boolean(json?.authenticated));
         if (json?.authenticated) {
-          await fetchCodes();
+          await Promise.all([fetchCodes(), fetchTickets()]);
         }
       } catch {
         setAuthenticated(false);
@@ -128,7 +182,7 @@ export default function AdminPage() {
       }
     })();
     fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => {});
-  }, [fetchCodes]);
+  }, [fetchCodes, fetchTickets]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -151,7 +205,7 @@ export default function AdminPage() {
       }
       setPassword("");
       setAuthenticated(true);
-      await fetchCodes();
+      await Promise.all([fetchCodes(), fetchTickets()]);
     } catch {
       setLoginError("تعذر الاتصال بالخادم");
     } finally {
@@ -163,7 +217,28 @@ export default function AdminPage() {
     await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
     setAuthenticated(false);
     setCodes([]);
+    setTickets([]);
     setLatestCode(null);
+  }
+
+  async function handleTicketStatus(id: string, status: SupportTicketItem["status"]) {
+    const res = await fetch(`/api/admin/support/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+    }
+  }
+
+  async function handleDeleteTicket(id: string) {
+    const res = await fetch(`/api/admin/support/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setTickets((prev) => prev.filter((t) => t.id !== id));
+    }
   }
 
   async function handleCreateCode(e: React.FormEvent) {
@@ -331,10 +406,13 @@ export default function AdminPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={fetchCodes}
+              onClick={() => {
+                fetchCodes();
+                fetchTickets();
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#B83F63]/20 bg-[#FFF9F8] px-3 py-2 text-xs font-semibold text-[#442730] hover:border-[#B83F63]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingCodes ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingCodes || loadingTickets ? "animate-spin" : ""}`} />
               تحديث
             </button>
             <button
@@ -347,6 +425,45 @@ export default function AdminPage() {
             </button>
           </div>
         </header>
+
+        <nav className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-1.5 border border-[#B83F63]/12 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setActiveTab("codes")}
+            className={`min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition ${
+              activeTab === "codes"
+                ? "bg-[#B83F63] text-white"
+                : "text-[#5D3C46] hover:bg-[#FCEAF0]/70"
+            }`}
+          >
+            <KeyRound className="h-4 w-4" />
+            أكواد الدخول ({codes.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("support")}
+            className={`min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold transition ${
+              activeTab === "support"
+                ? "bg-[#B83F63] text-white"
+                : "text-[#5D3C46] hover:bg-[#FCEAF0]/70"
+            }`}
+          >
+            <MessageSquare className="h-4 w-4" />
+            رسائل الدعم
+            {tickets.filter((t) => t.status === "open").length > 0 && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  activeTab === "support" ? "bg-white text-[#B83F63]" : "bg-[#B83F63] text-white"
+                }`}
+              >
+                {tickets.filter((t) => t.status === "open").length}
+              </span>
+            )}
+          </button>
+        </nav>
+
+        {activeTab === "codes" ? (
+          <>
 
         <section
           className={`rounded-2xl p-4 text-xs leading-relaxed border flex items-start gap-2.5 ${
@@ -546,6 +663,140 @@ export default function AdminPage() {
             </div>
           )}
         </section>
+          </>
+        ) : (
+          <div className="space-y-4">
+            <section
+              className={`rounded-2xl p-4 text-xs leading-relaxed border flex items-start gap-2.5 ${
+                supportMode === "supabase"
+                  ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                  : "bg-amber-50/80 border-amber-200 text-amber-900"
+              }`}
+            >
+              {supportMode === "supabase" ? (
+                <Database className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
+              )}
+              <div>
+                {supportMode === "supabase" ? (
+                  <>
+                    <strong>صندوق الدعم متصل بـ Supabase:</strong> جميع الرسائل المرسلة من صفحة «المساعدة والدعم»
+                    داخل التطبيق تصل هنا مباشرةً ويمكنك متابعة حالتها أو حذفها.
+                  </>
+                ) : (
+                  <>
+                    <strong>يلزم إعداد Supabase لاستقبال الرسائل من أجهزة المستخدمات:</strong> أضف{" "}
+                    <code>NEXT_PUBLIC_SUPABASE_URL</code> و<code>SUPABASE_SERVICE_ROLE_KEY</code> في إعدادات
+                    Vercel، ونفّذ ملفات الترحيل في <code>supabase/migrations/</code> (بما فيها{" "}
+                    <code>0005_support_sender_metadata.sql</code>).
+                    {supportError && <span className="block mt-1 opacity-80">ملاحظة تقنية: {supportError}</span>}
+                  </>
+                )}
+              </div>
+            </section>
+
+            <section className="rounded-3xl bg-white p-6 border border-[#B83F63]/12 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#442730] flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-[#B83F63]" />
+                  رسائل الدعم الواردة ({tickets.length})
+                </h2>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {(["all", "open", "in_progress", "resolved", "closed"] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setTicketFilter(st)}
+                      className={`rounded-full px-2.5 py-1 font-semibold transition ${
+                        ticketFilter === st
+                          ? "bg-[#B83F63] text-white"
+                          : "bg-[#FCEAF0]/70 text-[#5D3C46] hover:bg-[#FCEAF0]"
+                      }`}
+                    >
+                      {st === "all" ? "الكل" : TICKET_STATUS_LABELS[st]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loadingTickets ? (
+                <div className="py-8 flex justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#B83F63]" />
+                </div>
+              ) : tickets.filter((t) => ticketFilter === "all" || t.status === ticketFilter).length === 0 ? (
+                <p className="text-xs text-[#80606A] py-6 text-center">
+                  لا توجد رسائل دعم في هذا القسم حاليًا.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {tickets
+                    .filter((t) => ticketFilter === "all" || t.status === ticketFilter)
+                    .map((ticket) => (
+                      <article
+                        key={ticket.id}
+                        className="rounded-2xl bg-[#FFF9F8] border border-[#B83F63]/12 p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-bold text-[#442730]">{ticket.subject}</h3>
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TICKET_STATUS_COLORS[ticket.status]}`}>
+                                {TICKET_STATUS_LABELS[ticket.status]}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#80606A] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span>المرسِلة: {ticket.senderLabel || "غير معروفة"}</span>
+                              <span>•</span>
+                              <span>{formatDate(ticket.createdAt)}</span>
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={ticket.status}
+                              onChange={(e) =>
+                                handleTicketStatus(ticket.id, e.target.value as SupportTicketItem["status"])
+                              }
+                              aria-label="حالة الرسالة"
+                              className="rounded-xl border border-[#B83F63]/20 bg-white px-2 py-1 text-[11px] font-semibold text-[#442730] focus:border-[#B83F63] focus:outline-none"
+                            >
+                              <option value="open">مفتوحة</option>
+                              <option value="in_progress">قيد المتابعة</option>
+                              <option value="resolved">تم الحل</option>
+                              <option value="closed">مغلقة</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTicket(ticket.id)}
+                              className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white p-1.5 text-rose-700 hover:bg-rose-50"
+                              title="حذف الرسالة"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-xs leading-relaxed text-[#442730] whitespace-pre-wrap bg-white rounded-xl p-3 border border-[#B83F63]/10">
+                          {ticket.message}
+                        </p>
+
+                        {ticket.email && (
+                          <a
+                            href={`mailto:${ticket.email}?subject=${encodeURIComponent("رد على: " + ticket.subject)}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B83F63] hover:underline"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                            الرد عبر البريد: <span dir="ltr">{ticket.email}</span>
+                          </a>
+                        )}
+                      </article>
+                    ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
         <section className="rounded-3xl bg-white p-6 border border-[#B83F63]/12 shadow-sm space-y-3">
           <h2 className="text-sm font-bold text-[#442730]">حالة التكاملات</h2>
