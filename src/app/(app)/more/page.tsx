@@ -87,7 +87,6 @@ const footerLinks = [
   { href: "/settings", label: "الإعدادات والأقسام", art: "settings" },
   { href: "/settings/privacy", label: "الخصوصية", art: "privacy" },
   { href: "/help", label: "المساعدة", art: "help" },
-  { href: "/admin", label: "لوحة الإدارة", art: "admin" },
 ] as const;
 
 function DirectoryLink({ href, label, art }: {
