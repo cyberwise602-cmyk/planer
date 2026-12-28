@@ -1,27 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BatteryFull, CheckCircle2, Download, Menu, Plus, Share, Signal, Smartphone, Wifi, X } from "lucide-react";
+import { BatteryFull, CheckCircle2, Download, Images, KeyRound, Menu, Plus, Share, Signal, Wifi, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { diaryImage } from "@/components/ui/DiaryArt";
+import { HomeScreenshot, JournalSample, ScreenTour, ScreenshotViewer } from "./LandingTour";
 import styles from "./landing.module.css";
 
-const features = [
-  ["planner", "تخطيط يومي", "رتّبي مواعيدكِ واختاري أهم ثلاث مهام لليوم.", "/planner/daily"],
-  ["tulips", "متابعة العادات", "ابني عاداتكِ خطوة بخطوة وتابعي أيام الالتزام.", "/habits"],
-  ["happy", "حديقة المزاج", "سجّلي شعوركِ كل يوم واكتشفي كيف يتغيّر مع الوقت.", "/mood-garden"],
-  ["letter", "يومياتكِ", "اكتبي عن يومكِ واحتفظي بتفاصيله الصغيرة.", "/journal"],
-];
-const questions = [
-  ["هل أحتاج إلى حساب أو كود دخول؟", "نعم، الدخول متاح فقط عبر التطبيق المثبّت على جهازكِ وبكود دخول خاص يُصدره الأدمن. كل كود يملك مساحة بيانات مستقلة ومعزولة تمامًا."],
-  ["هل يمكن استخدام المفكرة من المتصفح مباشرة؟", "لا، يجب حفظ الموقع على الشاشة الرئيسية كتطبيق (PWA) دون الحاجة لتنزيل APK، ثم فتحه من أيقونته وإدخال كود التفعيل."],
-  ["هل تعمل المفكرة من دون إنترنت؟", "بعد التثبيت وأول تفعيل بكود الدخول، يمكنكِ استخدام المفكرة دون إنترنت. تُحفظ بياناتكِ محليًا ومعزولة لحسابكِ على جهازكِ."],
-  ["هل يمكنني تثبيتها على الآيفون؟", "نعم، افتحي الموقع في Safari، ثم اختاري «مشاركة» و«إضافة إلى الشاشة الرئيسية». ستحصلين على أيقونة تفتح التطبيق في نافذة مستقلة."],
+const steps = [
+  ["planner","ثبّتي المفكّرة","اختاري جهازكِ في دليل التثبيت، ثم أضيفي المفكّرة إلى الشاشة الرئيسية."],
+  ["letter","أدخلي كود الدخول","افتحي أيقونة My 2027 واتّصلي بالإنترنت لتفعيل الكود الذي حصلتِ عليه من الإدارة."],
+  ["happy","تعرّفي على لوزة","اختاري اسمكِ أو لقبًا تحبّينه ولون مفكّرتكِ. تستقبلكِ لوزة باسمكِ وتفتح لكِ صفحة اليوم."],
 ];
 
-function Preview() {
+const questions = [
+  ["كيف أحصل على كود الدخول؟", "تواصلي مع إدارة المفكّرة للحصول على كودكِ الخاص. يمكنكِ تصفّح اللقطات وتجربة تزيين الصفحة هنا قبل التفعيل."],
+  ["لماذا أحتاج إلى تثبيت المفكّرة؟", "هذا الموقع يعرّفكِ بالمفكّرة. لكتابة يوميّاتكِ وتنظيم مهامكِ، أضيفي المفكّرة إلى جهازكِ ثم افتحيها من أيقونتها وأدخلي الكود."],
+  ["هل أستطيع التخطيط للأسبوع والشهر أيضًا؟", "نعم. افتحي الشهر من المخطّط السنوي واختاري يومًا لترتيب مواعيده. وفي المخطّط الأسبوعي يمكنكِ نقل المهمّة بين الأيام بالسحب."],
+  ["هل تعمل من دون إنترنت؟", "تحتاجين إلى الإنترنت للتثبيت والتفعيل الأوّل. بعد ذلك يمكنكِ فتح الصفحات المحفوظة على الجهاز وتدوين خططكِ محليًا."],
+  ["كيف أنقل مذكّراتي إلى هاتف جديد؟", "من الإعدادات افتحي «النسخ الاحتياطي والتصدير»، واختاري البيانات التي تريدين حفظها وصدّري نسخة JSON. احتفظي بالملف في مكان آمن واستعيديه على الجهاز الجديد بعد التفعيل."],
+];
+
+function Preview({ enlarge }: { enlarge: () => void }) {
   return (
     <div className={styles.art} dir="ltr">
       <svg className={styles.doodles} viewBox="0 0 600 600" fill="none" aria-hidden="true">
@@ -40,14 +41,14 @@ function Preview() {
           <use href="#twinkle" transform="translate(211 522) scale(.78)"/>
         </g>
       </svg>
-      <div className={styles.phone}>
-        <div className={styles.display}>
-          <div className={styles.status} aria-hidden="true">
+      <button type="button" className={styles.phone} onClick={enlarge} aria-label="تكبير لقطة صفحة اليوم" aria-haspopup="dialog">
+        <span className={styles.display}>
+          <span className={styles.status} aria-hidden="true">
             9:41<span><Signal/><Wifi/><BatteryFull/></span>
-          </div>
-          <img width="391" height="845" src="/illustrations/diary/preview.png" fetchPriority="high" alt="معاينة صفحة اليوم في مفكرة My 2027" />
-        </div>
-      </div>
+          </span>
+          <HomeScreenshot/>
+        </span>
+      </button>
       <img className={styles.bow} src={diaryImage("bow")} alt="" />
       <img className={styles.cat} src={diaryImage("grateful")} alt="" />
       <img className={styles.tea} src={diaryImage("tea")} alt="" />
@@ -60,6 +61,7 @@ type InstallEvent = Event & { prompt: () => Promise<void> };
 
 export default function LandingPage() {
   const router = useRouter();
+  const [viewer, setViewer] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [device, setDevice] = useState<Device>("desktop");
@@ -90,6 +92,15 @@ export default function LandingPage() {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (!menu) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenu(false);
+    }
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [menu]);
+
   function showGuide(platform: Device) {
     setMenu(false);
     setTab(platform);
@@ -97,11 +108,13 @@ export default function LandingPage() {
   }
 
   async function requestInstall() {
-    if (!install || device === "ios") {
+    setMenu(false);
+    if (!install || device === "ios" || installed) {
       showGuide(device);
       return;
     }
     setInstall(undefined);
+    setGuideOpen(false);
     try {
       await install.prompt();
     } catch {
@@ -119,10 +132,12 @@ export default function LandingPage() {
           </a>
           <nav id="links" className={styles.links} data-open={menu} aria-label="أقسام الصفحة" onClick={() => setMenu(false)}>
             <a href="#home">الرئيسية</a>
-            <a href="#features">المميزات</a>
+            <a href="#features">داخل المفكّرة</a>
+            <a href="#journal">جرّبي اليوميّات</a>
+            <a href="#start">طريقة التثبيت</a>
             <a href="#faq">الأسئلة الشائعة</a>
           </nav>
-          <button type="button" onClick={() => showGuide(device)} className={styles.open}><Download size={18} /> تثبيت التطبيق</button>
+          <button type="button" onClick={() => showGuide(device)} className={styles.open}><Download size={18} /> {installed ? "بعد التثبيت" : "تثبيت التطبيق"}</button>
           <button className={styles.menu} aria-label={menu ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menu} aria-controls="links" onClick={() => setMenu(!menu)}>
             {menu ? <X/> : <Menu/>}
           </button>
@@ -142,10 +157,10 @@ export default function LandingPage() {
                 </svg>
               </span>
             </h1>
-            <p>احفظي المفكّرة على شاشتكِ الرئيسية كتطبيق (دون ملف APK)، ثم أدخلي كود الدخول الخاص بكِ لتبدئي رحلتكِ.</p>
+            <p>مفكّرتكِ العربية لعام 2027. ابدئي صباحكِ بثلاث أولويات، وتابعي عاداتكِ ومواعيدكِ، واختتمي يومكِ بصورة أو سطر في دفتر يوميّاتكِ.</p>
             <div className={styles.actions}>
               {installed ? (
-                <Link href="/dashboard" className={styles.primary}><CheckCircle2 size={20}/> فتح التطبيق</Link>
+                <p className={styles.success} role="status"><CheckCircle2 size={20}/> افتحي المفكّرة من أيقونتها</p>
               ) : (
                 <button className={styles.primary} onClick={requestInstall}>
                   <svg className={styles.glints} viewBox="0 0 36 32" aria-hidden="true">
@@ -155,24 +170,29 @@ export default function LandingPage() {
                   <Download/> تثبيت التطبيق
                 </button>
               )}
+              <a className={styles.secondary} href="#features"><Images/> جولة بالصور</a>
             </div>
             <div className={styles.note}>
-              <span><Smartphone size={16}/> أندرويد وآيفون والكمبيوتر</span>
+              <span><KeyRound size={16}/> تحتاجين إلى كود دخول عند التفعيل.</span>
+              <a href="#start">كيف أبدأ؟</a>
             </div>
           </div>
-          <Preview/>
+          <Preview enlarge={()=>setViewer(0)}/>
         </section>
-        <section className={styles.features} id="features">
-          <h2><img src={diaryImage("bow")} alt=""/>كلّ يومكِ في مكان واحد</h2>
-          <div className={styles.grid}>
-            {features.map(([art, title, text, href]) => (
-              <Link key={href} href={href}>
-                <img src={diaryImage(art)} alt="" width="94" height="90"/>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </Link>
+        <ScreenTour onOpen={setViewer}/>
+        <JournalSample/>
+        <section className={styles.start} id="start" aria-labelledby="start-title">
+          <h2 id="start-title">من التثبيت إلى أوّل صفحة</h2>
+          <ol>
+            {steps.map(([art, title, text],i)=>(
+              <li key={art}>
+                <span><img src={diaryImage(art)} loading="lazy" alt="" width="76" height="76"/><b aria-hidden="true">{i+1}</b></span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </li>
             ))}
-          </div>
+          </ol>
+          <button className={styles.primary} onClick={()=>showGuide(device)}><Download size={20}/>دليل التثبيت على جهازي</button>
+          <p className={styles.devices}>أندرويد · آيفون · كمبيوتر</p>
         </section>
         <section className={styles.faq} id="faq">
           <h2>الأسئلة الشائعة</h2>
@@ -184,6 +204,12 @@ export default function LandingPage() {
           ))}
         </section>
       </main>
+      <footer className={styles.footer}>
+        <a className={styles.brand} href="#home" dir="ltr" aria-label="العودة إلى أعلى الصفحة"><span><i>My</i> 2027</span><img src={diaryImage("bow")} alt="" width="40" height="38"/></a>
+        <a href="#features">جولة بالصور</a>
+        <button onClick={()=>showGuide(device)}>طريقة التثبيت</button>
+      </footer>
+      {viewer!==null && <ScreenshotViewer initial={viewer} close={()=>setViewer(null)}/>}
       <BottomSheet open={guideOpen} onClose={() => setGuideOpen(false)} title="تثبيت المفكرة" sticker="bow" className={styles.guide}>
         <div className={styles.platforms}>
           {(["android", "ios", "desktop"] as const).map((id, i) => (
@@ -191,7 +217,7 @@ export default function LandingPage() {
           ))}
         </div>
         {installed && tab === device ? (
-          <p className={styles.success} role="status"><CheckCircle2 size={20}/> تمّ تثبيت المفكرة على جهازكِ.</p>
+          <p className={styles.success} role="status"><CheckCircle2 size={20}/> تمّ التثبيت. افتحي My 2027 من أيقونتها على جهازكِ.</p>
         ) : tab === "android" ? (
           <ol>
             <li>افتحي الموقع في Chrome على هاتف أندرويد.</li>
@@ -205,6 +231,7 @@ export default function LandingPage() {
         </ol> : (
           <p>افتحي الموقع في Chrome أو Edge على الكمبيوتر. من قائمة المتصفح أو شريط العنوان، اختاري «تثبيت التطبيق» إذا كان متاحًا.</p>
         )}
+        <p className={styles.activation}><KeyRound size={17}/> بعد التثبيت، افتحي المفكّرة من أيقونتها وأدخلي كودكِ وأنتِ متّصلة بالإنترنت.</p>
         {install && !installed && tab === device && tab !== "ios" && (
           <button className={styles.primary} onClick={requestInstall}><Download/> تثبيت التطبيق</button>
         )}
