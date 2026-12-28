@@ -125,7 +125,7 @@ export default function ProfilePage() {
             <img src={profile.avatarUrl || diaryImage("cover")} className={profile.avatarUrl ? "monogram" : "monogram default-photo"} alt=""/>}<Pencil size={23}/>
         </button>
         <h1>{profile.fullName || "مفكّرتي الشخصية"}</h1>
-        <p>{profile.isGuest?"حساب محلي":profile.email} · {preferences.planSlug==="premium"?"عضوية مميّزة":"عضوية مجانية"}</p>
+        <p>{profile.isGuest?"حساب محلي":profile.email} · عضوية مميّزة</p>
         <button className="word" onClick={()=>setSheet("identity")}>{profile.wordOfTheYear ? `كلمتي لعام ${profile.activeYear}  «${profile.wordOfTheYear}»` : "اختاري كلمة ترافقك هذا العام"}</button>
       </div>
       <div className="journey">
@@ -152,8 +152,8 @@ export default function ProfilePage() {
         />
         <ListRow
           icon={<Crown className="h-4 w-4" />}
-          title="العضوية والباقة"
-          value={preferences.planSlug === "premium" ? "بريميوم" : "مجانية"}
+          title="العضوية"
+          value="عضوية مميّزة"
           href="/settings/subscription"
           showChevron
         />

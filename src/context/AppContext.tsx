@@ -310,7 +310,7 @@ export function createDefaultPreferences(): UserPreferences {
     waterTargetMl: 2000,
     waterServingMl: 250,
     privacyLockModules: ["journal", "cycle", "dua"],
-    planSlug: "free",
+    planSlug: "premium",
     updatedAt: new Date().toISOString(),
   };
 }
@@ -487,6 +487,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           let nextPrefs: UserPreferences = {
             ...createDefaultPreferences(),
             ...storedPrefs,
+            planSlug: "premium",
             enabledModules: { ...DEFAULT_ENABLED_MODULES, ...(storedPrefs.enabledModules || {}) },
           };
           const blushKey = `my2027_blush_v1_${userNamespace}`;

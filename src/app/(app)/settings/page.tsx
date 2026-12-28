@@ -33,7 +33,7 @@ export default function SettingsPage() {
           { href: "/settings/themes", label: "الألوان والخطوط", icon: Palette },
           { href: "/settings/privacy", label: "الخصوصية وقفل التطبيق", icon: Shield },
           { href: "/settings/export", label: "تصدير البيانات والطباعة", icon: Download },
-          { href: "/settings/subscription", label: "إدارة الاشتراك والباقات", icon: CreditCard },
+          { href: "/settings/subscription", label: "العضوية المميّزة", icon: CreditCard },
         ].map((item) => {
           const Icon = item.icon;
           return (
