@@ -112,7 +112,6 @@ export const MODULE_CATALOG: {
   { key: "mood_garden", href: "/mood-garden", group: "wellness", ar: "حديقة المزاج", en: "Mood Garden", fr: "Jardin d'humeur", icon: "cat" },
   { key: "gratitude", href: "/gratitude", group: "wellness", ar: "الامتنان", en: "Gratitude", fr: "Gratitude", icon: "heart" },
   { key: "health", href: "/health", group: "wellness", ar: "الصحة واللياقة", en: "Health", fr: "Santé", icon: "activity" },
-  { key: "cycle", href: "/health/cycle", group: "wellness", ar: "الدورة الشهرية", en: "Cycle Tracker", fr: "Suivi du cycle", icon: "calendar-heart" },
   { key: "self_care", href: "/health/self-care", group: "wellness", ar: "العناية الشخصية", en: "Self-Care", fr: "Soin de soi", icon: "droplets" },
   { key: "finance", href: "/finance", group: "finance", ar: "المالية", en: "Finance", fr: "Finances", icon: "wallet" },
   { key: "notes", href: "/notes", group: "finance", ar: "الملاحظات", en: "Notes", fr: "Notes", icon: "file-text" },

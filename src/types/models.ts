@@ -532,7 +532,11 @@ export type JournalTemplateType =
   | "positive_memory"
   | "weekly_reflection";
 
+export type JournalPaper = "plain" | "ruled" | "dotted";
+
 export interface JournalEntry extends BaseEntity {
+  paper?: JournalPaper;
+  sticker?: string;
   entryDate: string;
   templateType: JournalTemplateType;
   title: string;

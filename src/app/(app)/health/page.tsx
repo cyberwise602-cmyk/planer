@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CalendarHeart, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Button, Card, Input, ProgressBar } from "@/components/ui/Primitives";
 import { diaryImage, Sticker } from "@/components/ui/DiaryArt";
@@ -47,21 +47,6 @@ export default function HealthDashboardPage() {
           <Sticker name={a.art}/><strong>{a.title}</strong><small>{a.value}</small>
         </Link>)}
       </nav>
-
-      {preferences.enabledModules.cycle ? (
-        <Link href="/health/cycle" className="planner-card p-4 flex items-center justify-between hover:border-primary">
-          <div className="flex items-center gap-3">
-            <CalendarHeart className="h-5 w-5 text-primary" />
-            <span className="text-sm font-semibold">متتبع الدورة الشهرية (معزول وخاص)</span>
-          </div>
-          <span className="text-xs text-primary">فتح ←</span>
-        </Link>
-      ) : (
-        <Card className="bg-surface-alt/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span>تتبّع الدورة الشهرية اختياري.</span>
-          <Link href="/health/cycle" className="font-semibold text-primary hover:underline">تفضيلات الدورة ←</Link>
-        </Card>
-      )}
 
       {/* Quick Meal Planner */}
       <Card className="space-y-3">

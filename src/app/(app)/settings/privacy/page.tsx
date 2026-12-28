@@ -43,7 +43,7 @@ export default function PrivacySettingsPage() {
           {preferences.privacyLockHash ? <Lock className="h-5 w-5 text-primary" /> : <Unlock className="h-5 w-5 text-muted" />}
           <h2 className="text-sm font-bold text-ink">قفل محلي اختياري برمز PIN (SHA-256 مملّح)</h2>
         </div>
-        <p className="text-xs text-muted">يحمي اليوميات، دفتر الدعاء، ومتتبع الدورة داخل هذا المتصفح.</p>
+        <p className="text-xs text-muted">يحمي اليوميات ودفتر الدعاء داخل هذا المتصفح.</p>
         <form onSubmit={setLockPin} className="flex flex-wrap gap-2 items-end">
           <Field label={preferences.privacyLockHash ? "تغيير الرمز" : "رمز جديد (4+ أرقام)"} className="flex-1 min-w-[160px]">
             <Input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
@@ -64,7 +64,6 @@ export default function PrivacySettingsPage() {
             ["finance", "السجلات المالية"],
             ["health", "السجلات الصحية"],
             ["spiritual", "التأملات الروحانية"],
-            ["cycle", "الدورة الشهرية"],
           ] as const
         ).map(([k, label]) => (
           <label key={k} className="flex items-center justify-between rounded-xl bg-bg px-3 py-2 cursor-pointer">
