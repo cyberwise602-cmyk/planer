@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet, Button, Field, Input, PageHeader, Select, Textarea } from "@/components/ui/Primitives";
-import { Sticker } from "@/components/ui/DiaryArt";
+import { Sticker, type StickerName } from "@/components/ui/DiaryArt";
+import { NotebookReader } from "@/components/notebook/Notebook";
 import { formatDateLocalized, normalizeArabic, toISODate } from "@/lib/domain/dates";
 import { uid } from "@/lib/utils";
 import type { Note } from "@/types/models";
@@ -27,6 +28,11 @@ const FILTERS = [
   { key: "favorites", label: "المفضلة", icon: Star, color: "#e6b449" },
   ...FOLDERS,
 ];
+
+const bookmarks: Record<string, StickerName> = {
+  inbox: "letter", ideas: "classic/tulip", study: "classic/book",
+  work: "ink", research: "books", lessons: "classic/leaf",
+};
 
 function matchesFolder(note: Note, key: string) {
   return key === "all" || (key === "favorites" ? note.isFavorite : note.folder === key);
@@ -51,6 +57,7 @@ export default function NotesPage() {
   const [filter, setFilter] = useState(FILTERS[0]);
   const [query, setQuery] = useState("");
   const [grid, setGrid] = useState(true);
+  const [reading, setReading] = useState<string>();
   const [draft, setDraft] = useState<ReturnType<typeof noteDraft> | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -61,6 +68,8 @@ export default function NotesPage() {
     [data.notes, term]
   );
   const list = matches.filter(n => matchesFolder(n, filter.key));
+  const position = list.findIndex(n => n.id === reading);
+  const opened = list[position];
   const defaultFolder = FOLDERS.find(f => f.key === filter.key)?.key ?? "ideas";
 
   function openEditor(note?: Note) {
@@ -103,6 +112,7 @@ export default function NotesPage() {
       if (!matchesFolder(note, filter.key)) setFilter(FILTERS[0]);
       if (!matchesSearch(note, term)) setQuery("");
       setDraft(null);
+      setReading(note.id);
       notify("تم حفظ الملاحظة.");
     } finally {
       setSaving(false);
@@ -132,6 +142,33 @@ export default function NotesPage() {
 
   return (
     <div className="space-y-5">
+      {opened ? (
+        <NotebookReader
+          key={opened.id}
+          title={opened.title}
+          text={opened.content}
+          label={FOLDERS.find(f => f.key === opened.folder)?.label ?? opened.folder}
+          sticker={bookmarks[opened.folder] ?? "classic/book"}
+          date={formatDateLocalized(toISODate(new Date(opened.createdAt),profile.timezone),profile.preferredLanguage)}
+          page={list.length - position}
+          total={list.length}
+          indexLabel="ملاحظاتي"
+          onBack={() => setReading(undefined)}
+          onPage={page => setReading(list[list.length-page].id)}
+          onEdit={() => openEditor(opened)}
+          onDelete={async () => { await removeItem("notes", opened.id, true); setReading(undefined); }}
+          actions={
+            <Button variant="secondary" onClick={() => convertToTask(opened.title)}>
+              <ListPlus size={17}/> تحويل لمهمة
+            </Button>
+          }
+        >
+          {opened.tags.length > 0 && (
+            <p className="font-sans text-sm leading-9 text-primary">{opened.tags.map(t => `#${t}`).join("  ")}</p>
+          )}
+        </NotebookReader>
+      ) : (
+      <>
       <PageHeader title="ملاحظاتي" subtitle="أفكاركِ وملخّصاتكِ في مكان واحد." />
 
       <div className="flex gap-2">
@@ -218,7 +255,7 @@ export default function NotesPage() {
                       <Star size={18} fill={note.isFavorite ? "currentColor" : "none"} />
                     </button>
                   </div>
-                  <button type="button" className={styles.preview} title="فتح الملاحظة وتعديلها" aria-label={`تعديل «${note.title}»`} onClick={() => openEditor(note)}>
+                  <button type="button" className={styles.preview} title="قراءة الملاحظة" aria-label={`قراءة «${note.title}»`} onClick={() => setReading(note.id)}>
                     <span className="line-clamp-2 text-base font-extrabold leading-relaxed" dir="auto">{note.title}</span>
                     {note.content && <span dir="auto" className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed text-ink/85 ${grid ? "line-clamp-4" : "block"}`}>{note.content}</span>}
                     {note.tags.length > 0 && (
@@ -265,6 +302,8 @@ export default function NotesPage() {
         </section>
       )}
 
+      </>
+      )}
       <BottomSheet open={!!draft} onClose={closeEditor} title={draft?.note ? "تعديل الملاحظة" : "ملاحظة جديدة"}>
         {draft && (confirmClose ? (
           <div className="space-y-4">
