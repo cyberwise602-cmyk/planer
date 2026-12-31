@@ -39,7 +39,7 @@ npm start
 
 تُحفظ بيانات المفكرة محليًا في IndexedDB. يحتاج تطبيق الويب إلى الاتصال بالخادم للتحقّق من كود الدخول.
 
-- **Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): المصادقة السحابية، Google OAuth، المزامنة، والتخزين الخاص. طبّق ملفات الترحيل في `supabase/migrations/` بالترتيب حتى `0007`، بما فيها ملفّا `0004`.
+- **Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): المصادقة السحابية، Google OAuth، المزامنة، والتخزين الخاص. طبّق ملفات الترحيل في `supabase/migrations/` بالترتيب حتى `0008`.
 - **AI Assistant** (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`): مزوّد خادم حقيقي (`openai` / `anthropic` / `gemini` / `openai-compatible`). إن لم يُضبط يعرض التطبيق حالة غير متاحة بوضوح دون أي ردود مزيفة.
 - **Web Push** (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`).
 - **Billing** (`PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET`): واجهة قابلة للتهيئة (Stripe / Chargily / Lemon Squeezy) دون أي مدفوعات وهمية.
@@ -47,10 +47,16 @@ npm start
 
 ## النشر للإنتاج
 
-1. أنشئ مشروع Supabase وطبّق `supabase/migrations/0001_initial_schema.sql` و`0002_rls_policies.sql` و`0003_seed_public_content.sql` و`0004_planner_sync.sql` و`0004_access_codes.sql` و`0005_support_sender_metadata.sql` و`0006_revoked_signed_codes.sql` و`0007_reminder_push.sql`.
+1. أنشئ مشروع Supabase وطبّق `supabase/migrations/0001_initial_schema.sql` و`0002_rls_policies.sql` و`0003_seed_public_content.sql` و`0004_planner_sync.sql` و`0005_support_sender_metadata.sql` و`0006_revoked_signed_codes.sql` و`0007_reminder_push.sql` و`0008_repair_access_codes.sql`.
 2. انشر المستودع على Vercel أو أي استضافة Node.js تدعم Next.js.
 3. أضف متغيرات البيئة المطلوبة في لوحة الاستضافة (لا تضع أبدًا المفاتيح الخاصة ببادئة `NEXT_PUBLIC_`).
 4. تأكد من تفعيل HTTPS لعمل PWA، Service Worker، وميزات Web Push وتحديد الموقع.
+
+## إصلاح إنشاء أكواد الدخول
+
+إذا كانت جداول الأكواد غائبة أو صلاحياتها ناقصة، شغّل [ملف إصلاح الأكواد](supabase/migrations/0008_repair_access_codes.sql) وحده في **SQL Editor** في مشروع Supabase المتصل بالتطبيق، ثم اضغط «تحديث» في `/admin`. يمكنك تكرار العملية مع الاحتفاظ بالأكواد والأجهزة المسجّلة. يتضمن الملف إنشاء جدول الأكواد من الملف السابق الذي نُقل إلى `supabase/legacy/` لتفادي تكرار رقم الترحيل `0004` مع مزامنة المخطط.
+
+إذا رفض Supabase مفتاح الخادم، تأكّد من أن `SUPABASE_SERVICE_ROLE_KEY` هو مفتاح الخادم للمشروع المحدد في `NEXT_PUBLIC_SUPABASE_URL`. أعد نشر التطبيق عند تغيير المتغيرات. لا ترسل المفتاح في رسائل الدعم.
 
 ## حذف أكواد الدخول
 

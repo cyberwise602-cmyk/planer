@@ -127,6 +127,7 @@ export default function AdminPage() {
 
   const fetchCodes = useCallback(async () => {
     setLoadingCodes(true);
+    setCreateError("");
     try {
       const res = await fetch("/api/admin/codes", { cache: "no-store" });
       if (res.status === 401) {
@@ -136,6 +137,10 @@ export default function AdminPage() {
       const json = await res.json();
       setMode(json.mode || "stateless");
       setModeWarning(json.error || "");
+      if (json.error) {
+        setCodes(prev => prev.length ? prev : loadLocalHistory());
+        return;
+      }
       if (json.mode === "supabase") {
         setCodes([...(Array.isArray(json.codes) ? json.codes : []), ...loadLocalHistory()]);
       } else {
@@ -143,7 +148,6 @@ export default function AdminPage() {
       }
     } catch {
       setModeWarning("تعذّر تحميل الأكواد من الخادم.");
-      setCodes(loadLocalHistory());
     } finally {
       setLoadingCodes(false);
     }
@@ -245,7 +249,9 @@ export default function AdminPage() {
 
   async function handleCreateCode(e: React.FormEvent) {
     e.preventDefault();
+    if (creating || loadingCodes) return;
     setCreateError("");
+    setLatestCode(null);
     setCreating(true);
     try {
       const daysNum = expiresInDays.trim() ? Number(expiresInDays) : null;
@@ -272,9 +278,10 @@ export default function AdminPage() {
       setLabel("");
       setExpiresInDays("");
       setMode(created.mode);
+      if (modeWarning) await fetchCodes();
 
       if (created.mode === "supabase") {
-        setCodes((prev) => [created, ...prev]);
+        setCodes((prev) => [created, ...prev.filter(c => c.id !== created.id)]);
       } else {
         const next = [created, ...loadLocalHistory().filter((c) => c.id !== created.id)];
         saveLocalHistory(next);
@@ -478,18 +485,20 @@ export default function AdminPage() {
 
         <section
           className={`rounded-2xl p-4 text-xs leading-relaxed border flex items-start gap-2.5 ${
-            mode === "supabase"
+            mode === "supabase" && !modeWarning
               ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
               : "bg-amber-50/80 border-amber-200 text-amber-900"
           }`}
         >
-          {mode === "supabase" ? (
+          {mode === "supabase" && !modeWarning ? (
             <Database className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
           )}
           <div>
-            {mode === "supabase" ? (
+            {modeWarning ? (
+              <span role="alert" className="text-rose-700">{modeWarning}</span>
+            ) : mode === "supabase" ? (
               <>
                 تُحفظ الأكواد الجديدة في Supabase. يمكنك إيقافها مؤقتًا أو حذفها نهائيًا.
                 تظهر أيضًا أكواد <code>M27</code> القديمة المحفوظة في هذا المتصفح.
@@ -503,7 +512,6 @@ export default function AdminPage() {
             <span className="block mt-1">
               حذف الكود يُنهي جلسات الأجهزة التي تستخدمه عند الفحص التالي خلال ١٥ ثانية من الاستخدام أو عند العودة للتطبيق، ويتطلب الدخول كودًا جديدًا.
             </span>
-            {modeWarning && <span role="alert" className="block mt-1 text-rose-700">{modeWarning}</span>}
           </div>
         </section>
 
@@ -557,13 +565,13 @@ export default function AdminPage() {
             <div className="sm:col-span-3 flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="submit"
-                disabled={creating}
+                disabled={creating || loadingCodes}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#B83F63] px-5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60 transition"
               >
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 إنشاء كود دخول
               </button>
-              {createError && <span className="text-xs text-[#ac2948]">{createError}</span>}
+              {createError && createError !== modeWarning && <span role="alert" className="text-xs text-[#ac2948]">{createError}</span>}
             </div>
           </form>
 
@@ -599,7 +607,7 @@ export default function AdminPage() {
           {deleteError && <p role="alert" className="text-xs text-rose-700">{deleteError}</p>}
           {codes.length === 0 ? (
             <p className="text-xs text-[#80606A] py-4 text-center">
-              لم يتم إنشاء أي أكواد بعد. أنشئ أول كود بالأعلى.
+              {modeWarning ? "تعذّر تحميل القائمة. اضغط على تحديث بعد معالجة الخطأ." : "لم يتم إنشاء أي أكواد بعد. أنشئ أول كود بالأعلى."}
             </p>
           ) : (
             <div className="space-y-2.5">

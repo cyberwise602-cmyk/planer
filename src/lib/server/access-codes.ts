@@ -56,6 +56,31 @@ function mapRow(row: SupabaseAccessCodeRow): AccessCodeRecord {
   };
 }
 
+// Only expose a known diagnostic code to the admin. Database messages and
+// details may include a generated code, a label or a credential.
+function accessCodeError(error: { code?: string } | null, status: number) {
+  const code = error?.code ?? "";
+  const repair = "شغّل ملف 0008_repair_access_codes.sql في محرر SQL بمشروع Supabase ثم حدّث القائمة.";
+  if (code === "PGRST205" || code === "42P01") {
+    return `جدول access_codes غير متاح (${code}). ${repair}`;
+  }
+  if (code === "PGRST204" || code === "42703") {
+    return `بنية جدول access_codes غير مكتملة (${code}). ${repair}`;
+  }
+  if (code === "42501" || status === 403) {
+    return `لا يملك الخادم صلاحية إدارة الأكواد (${code === "42501" ? code : "403"}). تحقّق من مفتاح SUPABASE_SERVICE_ROLE_KEY وصلاحياته. ${repair}`;
+  }
+  if (status === 401 || ["PGRST301", "PGRST302", "PGRST303"].includes(code)) {
+    return "رفض Supabase مفتاح الخادم. تأكد أن SUPABASE_SERVICE_ROLE_KEY وNEXT_PUBLIC_SUPABASE_URL يخصّان المشروع نفسه ثم أعد نشر التطبيق.";
+  }
+  if (code === "23505") return "تكرّر كود موجود. أعد محاولة الإنشاء.";
+  if (status === 0 || status >= 500) {
+    return "تعذّر الاتصال بقاعدة الأكواد. تحقّق من حالة مشروع Supabase ثم حدّث القائمة قبل إعادة المحاولة.";
+  }
+  const diagnostic = /^(?:PGRST\d{3}|[A-Z0-9]{5})$/.test(code) ? code : status;
+  return `تعذّرت إدارة أكواد الدخول (${diagnostic}). راجع سجلات قاعدة البيانات في Supabase.`;
+}
+
 export async function listAccessCodes(): Promise<{ mode: "supabase" | "stateless"; codes: AccessCodeRecord[]; error?: string }> {
   const sb = getSupabaseAdminClient();
   if (!sb) {
@@ -66,13 +91,13 @@ export async function listAccessCodes(): Promise<{ mode: "supabase" | "stateless
       return { mode: "stateless", codes: [], error: storageError };
     }
   }
-  const { data, error } = await sb
+  const { data, error, status } = await sb
     .from("access_codes")
     .select("*")
     .order("created_at", { ascending: false });
 
   if (error) {
-    return { mode: "supabase", codes: [], error: storageError };
+    return { mode: "supabase", codes: [], error: accessCodeError(error, status) };
   }
   return { mode: "supabase", codes: (data as SupabaseAccessCodeRow[]).map(mapRow) };
 }
@@ -88,27 +113,30 @@ export async function createAccessCode(input: {
 
   const sb = getSupabaseAdminClient();
   if (sb) {
-    const code = generateReadableCode();
     const expiresAt = expiresInDays ? new Date(Date.now() + expiresInDays * 86_400_000).toISOString() : null;
-    const { data, error } = await sb
-      .from("access_codes")
-      .insert({
-        code,
-        code_hash: hashCodeForStorage(code),
-        label,
-        is_active: true,
-        max_uses: maxUses,
-        uses_count: 0,
-        used_devices: [],
-        expires_at: expiresAt,
-      })
-      .select("*")
-      .single();
+    // Retry only an explicit uniqueness violation. A network timeout might
+    // mean the insert committed but the response did not reach us.
+    for (let attempt = 0; ; attempt++) {
+      const code = generateReadableCode();
+      const { data, error, status } = await sb
+        .from("access_codes")
+        .insert({
+          code,
+          code_hash: hashCodeForStorage(code),
+          label,
+          is_active: true,
+          max_uses: maxUses,
+          uses_count: 0,
+          used_devices: [],
+          expires_at: expiresAt,
+        })
+        .select("*")
+        .single();
 
-    if (!error && data) {
-      return { ok: true, record: mapRow(data as SupabaseAccessCodeRow) };
+      if (!error && data) return { ok: true, record: mapRow(data as SupabaseAccessCodeRow) };
+      if (error?.code === "23505" && attempt < 2) continue;
+      return { ok: false, error: accessCodeError(error, status) };
     }
-    return { ok: false, error: "تعذّر حفظ الكود في قاعدة البيانات." };
   }
 
   try {
