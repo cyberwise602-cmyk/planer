@@ -2,7 +2,7 @@
 
 ## Milestones
 
-- [x] **Milestone 1: Foundation** — Next.js App Router + TypeScript strict + Tailwind v4, PostgreSQL/Supabase normalized schema (`0001`), RLS & private storage (`0002`), public seeds (`0003`), 10 themes + custom theme, Arabic RTL / English LTR / French LTR i18n, mobile-first bottom nav + Quick Add bottom sheet, 12-step onboarding, IndexedDB persistence.
+- [x] **Milestone 1: Foundation** — Next.js App Router + TypeScript strict + Tailwind v4, MongoDB server storage, 10 themes + custom theme, Arabic RTL / English LTR / French LTR i18n, mobile-first bottom nav + Quick Add bottom sheet, 12-step onboarding, IndexedDB persistence.
 - [x] **Milestone 2: Core Planner** — Configurable home dashboard (reorder/hide/reset), Yearly (27 wishes, bucket list, 12-month grid), Quarterly, Monthly, Weekly, Daily (structured/minimal + prayer-anchored time blocking), Smart Calendar (Month/Week/Day/Agenda/Year + ICS import/export), Tasks (all views + Kanban + Eisenhower + subtasks + undo delete), Goals & Goal Details (7 measurement types + linked tasks rollup).
 - [x] **Milestone 3: Habits & Spirituality** — Gentle non-punitive Habit Tracker (rest days, 12-week heatmap, stacking), Spiritual Hub (verified Adhkar, voluntary fasting, charity, 2027 Islamic occasions), Prayer Tracker (`adhan` astronomical calc + Algeria/MENA cities + geolocation + excused days), Quran Planner (30 Juz grid + 114 Surahs + Khatmah estimator + reflection journal), Private Dua Journal, Ramadan Special Mode (configurable provisional date `2027-02-08`, Iftar/Suhoor times, fasting, meals, grocery, last 10 nights, Eid prep, Ramadan theme).
 - [x] **Milestone 4: Wellness** — Private Journal (14 templates incl. Brain Dump w/ convert-to-task & Circle of Control), Mood Garden (365/366 original SVG flowers + PNG export), Gratitude Journal, Health Dashboard & Meal Planner, Exercise, Water (custom target/serving), Sleep (overnight wrap), Optional isolated Cycle Tracker, Self-Care Routines.
@@ -13,9 +13,9 @@
 
 ## Known Limitations / External Configuration Required
 
-1. **Live Cloud Auth & Sync**: Requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and applying `supabase/migrations/*.sql`. Without them, the app persists reliably in local IndexedDB (Guest Mode).
+1. **Live cloud accounts and sync** require MongoDB, the application URL and a stable authentication secret. Local planner data is stored in IndexedDB.
 2. **Remote AI Proposals**: Requires server-side `AI_PROVIDER` and `AI_API_KEY`. No fabricated AI replies are returned when unconfigured.
 3. **Live Payments**: Requires integrating a real provider adapter (Stripe / Chargily / Lemon Squeezy) via `PAYMENT_PROVIDER` and webhook verification before enabling real charges.
 4. **Google Calendar Sync**: OAuth adapter credentials (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) must be configured; real RFC 5545 ICS import/export already works offline.
 5. **Web Push Background Scheduling**: Browser Notification API works when permitted; true server-triggered background push requires VAPID keys and a scheduler.
-6. **Admin Role Enforcement in Cloud**: In Supabase mode, least-privilege role enforcement is enforced via `0002_rls_policies.sql`. Connect the `/admin` UI to authenticated Supabase RPCs when deploying with cloud auth.
+6. **Administrative access** uses signed server sessions. Configure a strong admin password and a separate session secret before deployment.

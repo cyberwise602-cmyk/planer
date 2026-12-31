@@ -1,44 +1,40 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { sendNotification, type PushSubscription } from "web-push";
-import { getSupabaseAdminClient } from "@/lib/server/auth";
+import { sendNotification } from "web-push";
 import { isAccessCodeStillActive } from "@/lib/server/access-codes";
-import { isPushEndpoint, pushConfigured, type PushSlot } from "@/lib/server/reminder-push";
+import { deliveries, isPushEndpoint, pushConfigured, type Delivery } from "@/lib/server/reminder-push";
 
 export const maxDuration = 60;
-
-interface Delivery {
-  id: string;
-  revision: string;
-  code_id: string;
-  mode: "supabase" | "stateless";
-  slots: PushSlot[];
-  subscription: PushSubscription;
-}
 
 // Called once a minute by a scheduler with a server-only bearer secret.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`)
     return new NextResponse(null, { status: 401 });
-  const db = getSupabaseAdminClient();
-  if (!db || !pushConfigured()) return new NextResponse(null, { status: 503 });
+  if (!pushConfigured()) return new NextResponse(null, { status: 503 });
+  try {
+    return await dispatch();
+  } catch {
+    return new NextResponse(null, { status: 503 });
+  }
+}
+
+async function dispatch() {
+  const collection = await deliveries();
   const now = Date.now();
-  await db.from("reminder_push").delete().lte("expires_at", now);
-  const { data, error } = await db.from("reminder_push").select("*")
-    .gt("expires_at", now).lte("next_at", now).order("next_at").limit(100);
-  if (error) return new NextResponse(null, { status: 503 });
-  const rows = data as Delivery[];
+  await collection.deleteMany({ expires_at: { $lte: now } });
+  const rows = await collection.find({ expires_at: { $gt: now }, next_at: { $lte: now } })
+    .sort({ next_at: 1 }).limit(100).toArray();
   let sent = 0;
   let failed = 0;
   async function deliver(row: Delivery) {
     const revision = randomUUID();
     // Only one concurrent invocation may claim this schedule. A crashed worker's lease expires.
-    const claim = await db!.from("reminder_push").update({ revision, next_at: now + 90000 })
-      .eq("id", row.id).eq("revision", row.revision).select("id").maybeSingle();
-    if (claim.error) { failed++; return; }
-    if (!claim.data) return;
-    const remove = () => db!.from("reminder_push").delete().eq("id", row.id).eq("revision", revision);
+    const claim = await collection.updateOne({ _id: row._id, revision: row.revision },
+      { $set: { revision, next_at: now + 90000 } });
+    if (!claim.matchedCount) return;
+    const owned = { _id: row._id, revision };
+    const remove = () => collection.deleteOne(owned);
     try {
       if (!isPushEndpoint(row.subscription.endpoint) || !await isAccessCodeStillActive(row.code_id, row.mode)) {
         await remove();
@@ -60,9 +56,7 @@ export async function GET(request: Request) {
         });
         sent++;
       }
-      const saved = await db!.from("reminder_push").update({ slots: future, next_at: future[0]?.at ?? null })
-        .eq("id", row.id).eq("revision", revision);
-      if (saved.error) failed++;
+      await collection.updateOne(owned, { $set: { slots: future, next_at: future[0]?.at ?? null } });
     } catch (e) {
       if ([404, 410].includes((e as { statusCode?: number }).statusCode ?? 0)) await remove();
       else failed++;

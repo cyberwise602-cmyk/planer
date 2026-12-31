@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { getSupabaseAdminClient, isSupabaseAdminConfigured, type AccessSession } from "./auth";
+import { mongoConfigured, getMongoDb } from "./mongodb";
+import type { AccessSession } from "./auth";
 
 export function pushConfigured() {
-  return Boolean(isSupabaseAdminConfigured() && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
+  return Boolean(mongoConfigured() && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
     process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT && process.env.CRON_SECRET);
 }
 
@@ -39,10 +40,23 @@ export function upcomingSlots(slots: PushSlot[], now: number, expires: number) {
   return [...unique].sort(([a], [b]) => a - b).map(([at, sound]) => ({ at, sound }));
 }
 
+export interface Delivery {
+  _id: string;
+  revision: string;
+  code_id: string;
+  device_id: string;
+  mode: AccessSession["mode"];
+  slots: PushSlot[];
+  next_at: number | null;
+  expires_at: number;
+  subscription: z.infer<typeof scheduleSchema>["subscription"];
+}
+
+export async function deliveries() {
+  return (await getMongoDb()).collection<Delivery>("reminder_push");
+}
+
 export async function removePush(session: AccessSession) {
-  const db = getSupabaseAdminClient();
-  if (!db) return;
-  const { error } = await db.from("reminder_push").delete()
-    .eq("code_id", session.codeId).eq("device_id", session.deviceId);
-  if (error) throw error;
+  if (!mongoConfigured()) return;
+  await (await deliveries()).deleteMany({ code_id: session.codeId, device_id: session.deviceId });
 }

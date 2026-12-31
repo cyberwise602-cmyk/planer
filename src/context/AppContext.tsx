@@ -87,7 +87,7 @@ import {
   getCachedActiveUser,
   type ActiveAccessUser,
 } from "@/lib/access/client";
-import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/db/supabase";
+import { cloudRequest } from "@/lib/db/cloud";
 import { MESSAGES, getDirection, type Dictionary } from "@/i18n/messages";
 import { uid } from "@/lib/utils";
 import { calculateGoalProgress } from "@/lib/domain/goals";
@@ -326,7 +326,7 @@ interface AppContextValue {
   hydrated: boolean;
   isOnline: boolean;
   syncPendingCount: number;
-  supabaseAvailable: boolean;
+  cloudAvailable: boolean;
   profile: UserProfile;
   preferences: UserPreferences;
   data: CollectionMap;
@@ -385,7 +385,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const dataRef = useRef(data);
   dataRef.current = data;
 
-  const supabaseAvailable = isSupabaseConfigured();
+  const [cloudAvailable, setCloudAvailable] = useState(false);
+  useEffect(() => {
+    if (window.My2027Android) return;
+    fetch("/api/health", { cache: "no-store" })
+      .then(response => response.json())
+      .then(result => setCloudAvailable(Boolean(result.integrations?.cloudAccounts)))
+      .catch(() => setCloudAvailable(false));
+  }, []);
 
   // Keep active user synchronized with AccessGate / login / logout events
   useEffect(() => {
@@ -465,20 +472,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await idbSet("profile", resolvedProfile);
         }
 
-        // Check live Supabase session if configured
-        const sb = getSupabaseBrowserClient();
-        if (sb) {
-          const { data: sessionData } = await sb.auth.getSession();
-          const user = sessionData.session?.user;
-          if (user) {
-            resolvedProfile = {
-              ...resolvedProfile,
-              id: user.id,
-              email: user.email || resolvedProfile.email,
-              fullName: resolvedProfile.fullName || (user.user_metadata?.full_name as string) || "",
-              isGuest: false,
-            };
-          }
+        const account = window.My2027Android ? null : await cloudRequest("get-session").catch(() => null);
+        const user = account?.user;
+        if (user) {
+          resolvedProfile = {
+            ...resolvedProfile, id: user.id, email: user.email,
+            fullName: resolvedProfile.fullName || user.name || "", isGuest: false,
+          };
+        } else if (!resolvedProfile.isGuest) {
+          resolvedProfile = { ...resolvedProfile, id: userNamespace, email: "", isGuest: true };
         }
 
         if (!active) return;
@@ -651,7 +653,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const enqueueRemoteSync = useCallback(
     async (collection: string, entityId: string, operation: "upsert" | "delete", payload?: unknown) => {
-      if (!isSupabaseConfigured() || profile.isGuest) return;
+      if (profile.isGuest) return;
       await idbEnqueueSync({
         id: `${collection}:${entityId}`,
         collection,
@@ -911,36 +913,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const syncNow = useCallback(async () => {
-    const sb = getSupabaseBrowserClient();
-    if (!sb || profile.isGuest || !navigator.onLine) {
-      notify("سجّلي الدخول واتّصلي بالإنترنت أولًا.","warning");return;
+    if (profile.isGuest || !navigator.onLine || !activeAccessUser) {
+      notify("سجّلي الدخول واتّصلي بالإنترنت أولًا.", "warning");
+      return;
     }
-    const owner=profile.id;
-    const local=dataRef.current;
-    const baseline="synced-"+owner;
-    try{
-      const {data:auth}=await sb.auth.getUser();
-      if(auth.user?.id!==owner)throw Error();
-      const {data:remote,error}=await sb.from("planner_snapshots").select("revision,collections").eq("owner_id",owner).maybeSingle();
-      if(error)throw error;
-      const previous=await idbGet<CollectionMap>(baseline);
-      const queue=await idbGetSyncQueue();
-      const merged=mergeSnapshot(local,remote?.collections??{},previous??{});
-      if(dataRef.current!==local)throw Error();
-      const row={owner_id:owner,revision:uid(),collections:merged};
-      const table=sb.from("planner_snapshots");
-      const written=await (remote?table.update(row).eq("owner_id",owner).eq("revision",remote.revision):table.insert(row)).select("revision").single();
-      if(written.error||dataRef.current!==local)throw Error();
+    const owner = profile.id;
+    const local = dataRef.current;
+    const baseline = "synced-" + owner;
+    const headers = { "x-planner-account": owner };
+    function checkCurrent() {
+      if (dataRef.current !== local || getCachedActiveUser()?.codeId !== activeAccessUser?.codeId) throw Error();
+    }
+    try {
+      const response = await fetch("/api/sync", { headers, cache: "no-store" });
+      if (!response.ok) throw Error();
+      const remote = await response.json();
+      checkCurrent();
+      const previous = await idbGet<CollectionMap>(baseline);
+      const queue = await idbGetSyncQueue();
+      const merged = mergeSnapshot(local, remote.collections, previous ?? {});
+      checkCurrent();
+      const written = await fetch("/api/sync", {
+        method: "PUT", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ revision: remote.revision, collections: merged }),
+      });
+      if (written.status === 409) {
+        notify("تغيّرت النسخة السحابية. أعيدي المزامنة لدمج التغييرات.", "warning");
+        return;
+      }
+      if (!written.ok) throw Error();
+      checkCurrent();
       await persistCollections(merged);
-      dataRef.current=merged;setData(merged);
-      await idbSet(baseline,merged);
-      for(const item of queue)await idbRemoveSyncItem(item.id);
+      checkCurrent();
+      await idbSet(baseline, merged);
+      checkCurrent();
+      dataRef.current = merged;
+      setData(merged);
+      for (const item of queue) {
+        if (getCachedActiveUser()?.codeId !== activeAccessUser.codeId) return;
+        await idbRemoveSyncItem(item.id);
+      }
       setSyncPendingCount((await idbGetSyncQueue()).length);
       notify("تمّت مزامنة سجلات المفكّرة.");
-    }catch{
-      notify("لم تكتمل المزامنة. تحقّقي من الاتصال وإعدادات الحساب ثم أعيدي المحاولة.","warning");
+    } catch {
+      notify("لم تكتمل المزامنة. تحقّقي من الاتصال وإعدادات الحساب ثم أعيدي المحاولة.", "warning");
     }
-  },[profile.id,profile.isGuest,notify,persistCollections]);
+  }, [profile.id, profile.isGuest, activeAccessUser, notify, persistCollections]);
 
   const signOutLocal = useCallback(async () => {
     if (!window.My2027Android) {
@@ -949,13 +967,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ action: "disconnect" }),
       }).catch(() => {});
     }
-    const sb = getSupabaseBrowserClient();
-    if (sb) await sb.auth.signOut().catch(() => {});
+    if (!profile.isGuest && !window.My2027Android) {
+      try {
+        await cloudRequest("sign-out", {});
+      } catch {
+        notify("تعذّر تسجيل الخروج من الحساب. تحقّقي من الاتصال.", "warning");
+        return;
+      }
+    }
     await updateProfile({ isGuest: true, email: "", id: `guest-${uid()}` });
     notify("تم تسجيل الخروج مع الاحتفاظ بنسختك المحلية.", "info");
-  }, [updateProfile, notify]);
+  }, [updateProfile, notify, profile.isGuest]);
 
   const switchAccessCode = useCallback(async () => {
+    if (!window.My2027Android) await cloudRequest("sign-out", {}).catch(() => {});
     await fetch("/api/access/logout", { method: "POST" }).catch(() => {});
     clearCachedActiveUser();
     setActiveStorageNamespace(null);
@@ -975,7 +1000,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       isOnline,
       syncPendingCount,
-      supabaseAvailable,
+      cloudAvailable,
       profile,
       preferences,
       data,
@@ -1012,7 +1037,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       isOnline,
       syncPendingCount,
-      supabaseAvailable,
+      cloudAvailable,
       profile,
       preferences,
       data,

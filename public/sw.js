@@ -1,4 +1,4 @@
-const CACHE_NAME = "my2027-app-v8";
+const CACHE_NAME = "my2027-app-v9";
 const STATIC_ASSETS = [
   "/",
   "/dashboard",

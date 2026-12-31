@@ -16,7 +16,7 @@ const requestSchema = z.object({
     spiritual: z.boolean().default(false),
     cycle: z.boolean().default(false),
   }),
-  context: z.record(z.unknown()).optional(),
+  context: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function POST(req: NextRequest) {

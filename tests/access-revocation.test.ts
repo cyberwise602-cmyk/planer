@@ -1,3 +1,5 @@
+import type { Db } from "mongodb";
+import * as mongo from "@/lib/server/mongodb";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +24,7 @@ describe("access code revocation", () => {
     dir = await mkdtemp(join(tmpdir(), "my2027-test-"));
     vi.stubEnv("ACCESS_REVOCATIONS_DIR", dir);
     vi.stubEnv("VERCEL", "");
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("MONGODB_URI", "");
     cookie.value = "";
   });
 
@@ -63,44 +65,30 @@ describe("access code revocation", () => {
     expect(retry.headers.get("set-cookie")).toBeNull();
   });
 
-  it("uses Supabase for legacy signed codes after moving to Vercel", async () => {
+  it("uses MongoDB for legacy signed codes after moving to Vercel", async () => {
     vi.stubEnv("VERCEL", "1");
     const old = auth.generateStatelessCode();
     sessionFor(old.codeId, "stateless");
     const ids = new Set<string>();
+    vi.stubEnv("MONGODB_URI", "mongodb://test.invalid");
     const query = {
-      upsert: async ({ code_id }: { code_id: string }) => {
-        ids.add(code_id);
-        return { error: null };
-      },
-      select: vi.fn().mockReturnThis(),
-      eq: (_column: string, id: string) => ({
-        maybeSingle: async () => ({ data: ids.has(id) ? { code_id: id } : null }),
-      }),
+      updateOne: async ({ _id }: { _id: string }) => ids.add(_id),
+      findOne: async ({ _id }: { _id: string }) => ids.has(_id) ? { _id } : null,
     };
-    vi.spyOn(auth, "getSupabaseAdminClient").mockReturnValue({
-      from: (table: string) => {
-        expect(table).toBe("revoked_signed_codes");
-        return query;
-      },
-    } as unknown as ReturnType<typeof auth.getSupabaseAdminClient>);
+    vi.spyOn(mongo, "getMongoDb").mockResolvedValue({ collection: () => query } as unknown as Db);
     expect((await GET()).status).toBe(200);
     expect(await deleteAccessCode(old.codeId)).toEqual({ ok: true });
     expect((await GET()).status).toBe(403);
     expect(await verifyAndActivateCode(old.code, "device")).toEqual({ ok: false, error: "revoked" });
   });
 
-  it("requires an active Supabase record even when the browser still has a signed cookie", async () => {
-    sessionFor("e881c667-001a-404b-8328-895861e90976", "supabase");
-    const maybeSingle = vi.fn()
-      .mockResolvedValueOnce({ data: { is_active: true, expires_at: null } })
-      .mockResolvedValueOnce({ error: new Error("connection failed") })
-      .mockResolvedValueOnce({ data: { is_active: false } })
-      .mockResolvedValue({ data: null });
-    const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle };
-    vi.spyOn(auth, "getSupabaseAdminClient").mockReturnValue({
-      from: () => query,
-    } as unknown as ReturnType<typeof auth.getSupabaseAdminClient>);
+  it("requires an active MongoDB record even when the browser still has a signed cookie", async () => {
+    sessionFor("e881c667-001a-404b-8328-895861e90976", "mongodb");
+    vi.stubEnv("MONGODB_URI", "mongodb://test.invalid");
+    const findOne = vi.fn().mockResolvedValueOnce({ _id: "active" })
+      .mockRejectedValueOnce(new Error("connection failed")).mockResolvedValue(null);
+    const query = { findOne, findOneAndUpdate: vi.fn().mockResolvedValue(null) };
+    vi.spyOn(mongo, "getMongoDb").mockResolvedValue({ collection: () => query } as unknown as Db);
     expect((await GET()).status).toBe(200);
     expect((await GET()).status).toBe(503);
     expect((await GET()).status).toBe(403);

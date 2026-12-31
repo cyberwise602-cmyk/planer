@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   const result = await createAccessCode(parsed.data);
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 500 });
+    return NextResponse.json({ error: result.error }, { status: 503 });
   }
   return NextResponse.json({ ok: true, code: result.record }, { status: 201 });
 }

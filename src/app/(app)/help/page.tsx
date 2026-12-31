@@ -50,7 +50,7 @@ export default function HelpPage() {
       if (res.ok && json?.persisted) {
         notify("تم إرسال رسالتك إلى فريق الدعم بنجاح.");
       } else if (res.ok) {
-        notify("تم حفظ الرسالة محليًا. لم يُربط صندوق الدعم السحابي (Supabase) بعد.", "info");
+        notify("تم حفظ الرسالة محليًا. لم يُربط صندوق الدعم السحابي بعد.", "info");
       } else {
         notify(json?.error || "تم حفظ الرسالة محليًا، تعذر إرسالها للخادم.", "warning");
       }

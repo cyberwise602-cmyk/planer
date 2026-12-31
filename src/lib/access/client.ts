@@ -8,7 +8,7 @@ export interface ActiveAccessUser {
   userId: string;
   codeId: string;
   label: string;
-  mode: "supabase" | "stateless";
+  mode: "mongodb" | "stateless";
   activatedAt: string;
 }
 

@@ -1,7 +1,8 @@
 import { requireAccessSession } from "@/lib/server/access-session";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSupabaseAdminClient } from "@/lib/server/auth";
+import { mongoConfigured } from "@/lib/server/mongodb";
+import { supportTickets } from "@/lib/server/support";
 
 export const runtime = "nodejs";
 
@@ -31,62 +32,20 @@ export async function POST(req: NextRequest) {
   const receivedAt = new Date().toISOString();
   const { session: accessSession, response } = await requireAccessSession();
   if (response) return response;
-  const senderLabel = (accessSession?.label || parsed.data.senderLabel || "").trim().slice(0, 120) || null;
-  const accessCodeId = accessSession?.codeId || null;
-
-  const sb = getSupabaseAdminClient();
-  if (!sb) {
-    return NextResponse.json({
-      ok: true,
-      persisted: false,
-      receivedAt,
+  if (!mongoConfigured()) return NextResponse.json({ ok: true, persisted: false, receivedAt });
+  const { email, subject, message, senderLabel } = parsed.data;
+  try {
+    const id = crypto.randomUUID();
+    await (await supportTickets()).insertOne({
+      _id: id, email: email?.trim() || null, subject: subject.trim(), message: message.trim(),
+      senderLabel: (accessSession.label || senderLabel || "").trim().slice(0, 120) || null,
+      accessCodeId: accessSession.codeId, status: "open", createdAt: receivedAt, updatedAt: receivedAt,
     });
-  }
-
-  const email = parsed.data.email?.trim() || null;
-  const subject = parsed.data.subject.trim();
-  const message = parsed.data.message.trim();
-
-  // Try inserting with sender metadata (migration 0005)
-  let insertResult = await sb
-    .from("support_requests")
-    .insert({
-      email,
-      subject,
-      message,
-      status: "open",
-      sender_label: senderLabel,
-      access_code_id: accessCodeId,
-    })
-    .select("id, created_at")
-    .single();
-
-  // Graceful fallback if migration 0005 hasn't been applied yet
-  if (insertResult.error && insertResult.error.message.includes("column")) {
-    const labeledSubject = senderLabel ? `[${senderLabel}] ${subject}`.slice(0, 160) : subject;
-    insertResult = await sb
-      .from("support_requests")
-      .insert({
-        email,
-        subject: labeledSubject,
-        message,
-        status: "open",
-      })
-      .select("id, created_at")
-      .single();
-  }
-
-  if (insertResult.error) {
+    return NextResponse.json({ ok: true, persisted: true, id, receivedAt });
+  } catch {
     return NextResponse.json(
       { ok: false, persisted: false, error: "تعذر حفظ الرسالة في الخادم حاليًا." },
-      { status: 500 }
+      { status: 503 }
     );
   }
-
-  return NextResponse.json({
-    ok: true,
-    persisted: true,
-    id: insertResult.data.id,
-    receivedAt: insertResult.data.created_at || receivedAt,
-  });
 }

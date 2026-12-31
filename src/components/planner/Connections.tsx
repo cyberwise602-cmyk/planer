@@ -7,7 +7,7 @@ import type { CalendarEvent } from "@/types/models";
 
 const path = "/api/google-calendar";
 export function Connections() {
-  const { syncNow, profile, supabaseAvailable, data, replaceCollection, notify } = useApp();
+  const { syncNow, profile, cloudAvailable, data, replaceCollection, notify } = useApp();
   const [service, set] = useState({ configured: false, connected: false });
   const [confirm, ask] = useState(false);
   const [selected, pick] = useState("");
@@ -81,8 +81,8 @@ export function Connections() {
   return (
     <section className="folio-card space-y-3">
       <h2 className="font-bold">بين أجهزتي</h2>
-      {!supabaseAvailable ? (
-        <p>المزامنة تحتاج إعداد Supabase على الخادم.</p>
+      {!cloudAvailable ? (
+        <p>المزامنة السحابية غير متاحة حاليًا.</p>
       ) : profile.isGuest ? (
         <Link className="index-link" href="/login">
           سجّلي الدخول للمزامنة

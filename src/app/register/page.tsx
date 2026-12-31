@@ -6,11 +6,17 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { Button, Card, Field, Input } from "@/components/ui/Primitives";
 import { BotanicalMark } from "@/components/ui/Illustrations";
-import { getSupabaseBrowserClient } from "@/lib/db/supabase";
+import { cloudRequest } from "@/lib/db/cloud";
+
+import { AccessGate } from "@/components/layout/AccessGate";
 
 export default function RegisterPage() {
+  return <AccessGate><AccountForm /></AccessGate>;
+}
+
+function AccountForm() {
   const router = useRouter();
-  const { dict, supabaseAvailable, updateProfile, notify } = useApp();
+  const { dict, cloudAvailable, updateProfile, notify } = useApp();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,30 +28,22 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
     setMsg("");
-    const sb = getSupabaseBrowserClient();
-    if (!sb) {
-      await updateProfile({ fullName, email, isGuest: true });
-      notify("تم حفظ اسمك محليًا. يمكنك بدء رحلتك الآن.");
-      router.push("/dashboard");
-      return;
-    }
     setLoading(true);
-    const { data, error: err } = await sb.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    if (data.user) {
-      await updateProfile({ fullName, email });
-      setMsg("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد العنوان.");
+    try {
+      const result = await cloudRequest("sign-up/email", {
+        email, password, name: fullName, callbackURL: window.location.origin + "/login",
+      });
+      if (!result?.token || !result.user) {
+        setMsg("تحقّقي من بريدك الإلكتروني لتأكيد الحساب ثم سجّلي الدخول.");
+        return;
+      }
+      await updateProfile({ id: result.user.id, fullName, email: result.user.email, isGuest: false });
+      notify("تم إنشاء الحساب.");
+      router.push("/dashboard");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -60,9 +58,9 @@ export default function RegisterPage() {
           <h1 className="text-lg font-bold text-ink">{dict.auth.register}</h1>
         </div>
 
-        {!supabaseAvailable ? (
+        {!cloudAvailable ? (
           <div className="rounded-2xl border border-accent/40 bg-accent/15 p-3.5 text-xs text-ink leading-relaxed">
-            {dict.auth.noSupabaseNote}
+            {dict.auth.cloudUnavailable}
           </div>
         ) : null}
 
@@ -78,8 +76,8 @@ export default function RegisterPage() {
           </Field>
           {error ? <p className="text-xs text-danger">{error}</p> : null}
           {msg ? <p className="text-xs text-success">{msg}</p> : null}
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? dict.common.loading : supabaseAvailable ? dict.auth.register : "حفظ محليًا والبدء"}
+          <Button type="submit" className="w-full" disabled={loading || !cloudAvailable}>
+            {loading ? dict.common.loading : dict.auth.register}
           </Button>
         </form>
 

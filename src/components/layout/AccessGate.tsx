@@ -60,7 +60,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       if (pendingCheck.current !== request) return;
       if (!user?.active || !user.userId || !user.codeId) throw new Error("Invalid session response");
       const cached = getCachedActiveUser();
-      if (cached?.userId !== user.userId || cached?.codeId !== user.codeId) {
+      if (cached?.userId !== user.userId || cached?.codeId !== user.codeId || cached?.mode !== user.mode) {
         setCachedActiveUser({
           userId: user.userId,
           codeId: user.codeId,

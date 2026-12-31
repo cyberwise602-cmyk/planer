@@ -31,7 +31,7 @@ interface AccessCodeItem {
   expiresAt: string | null;
   createdAt: string;
   lastUsedAt: string | null;
-  mode: "supabase" | "stateless";
+  mode: "mongodb" | "stateless";
 }
 
 interface SupportTicketItem {
@@ -104,14 +104,14 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"codes" | "support">("codes");
-  const [mode, setMode] = useState<"supabase" | "stateless">("stateless");
+  const [mode, setMode] = useState<"mongodb" | "stateless">("stateless");
   const [codes, setCodes] = useState<AccessCodeItem[]>([]);
   const [loadingCodes, setLoadingCodes] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [modeWarning, setModeWarning] = useState("");
   const [health, setHealth] = useState<{ integrations?: Record<string, boolean> } | null>(null);
 
-  const [supportMode, setSupportMode] = useState<"supabase" | "unconfigured">("unconfigured");
+  const [supportMode, setSupportMode] = useState<"mongodb" | "unconfigured">("unconfigured");
   const [supportError, setSupportError] = useState("");
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
@@ -136,12 +136,13 @@ export default function AdminPage() {
       }
       const json = await res.json();
       setMode(json.mode || "stateless");
+      setHealth(prev => ({ integrations: { ...prev?.integrations, mongodb: json.mode === "mongodb" && !json.error } }));
       setModeWarning(json.error || "");
       if (json.error) {
         setCodes(prev => prev.length ? prev : loadLocalHistory());
         return;
       }
-      if (json.mode === "supabase") {
+      if (json.mode === "mongodb") {
         setCodes([...(Array.isArray(json.codes) ? json.codes : []), ...loadLocalHistory()]);
       } else {
         setCodes(loadLocalHistory());
@@ -187,7 +188,7 @@ export default function AdminPage() {
         setAuthChecked(true);
       }
     })();
-    fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => {});
+    fetch("/api/health").then((r) => r.json()).then(json => setHealth(prev => ({ integrations: { ...json.integrations, ...prev?.integrations } }))).catch(() => {});
   }, [fetchCodes, fetchTickets]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -280,7 +281,7 @@ export default function AdminPage() {
       setMode(created.mode);
       if (modeWarning) await fetchCodes();
 
-      if (created.mode === "supabase") {
+      if (created.mode === "mongodb") {
         setCodes((prev) => [created, ...prev.filter(c => c.id !== created.id)]);
       } else {
         const next = [created, ...loadLocalHistory().filter((c) => c.id !== created.id)];
@@ -305,13 +306,17 @@ export default function AdminPage() {
   }
 
   async function handleToggle(item: AccessCodeItem) {
-    if (item.mode !== "supabase") return;
+    if (item.mode !== "mongodb") return;
     const res = await fetch(`/api/admin/codes/${encodeURIComponent(item.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isActive: !item.isActive }),
     });
-    if (res.ok) {
+    if (!res.ok) {
+      const result = await res.json().catch(() => null);
+      setDeleteError(result?.error || "تعذّر تعديل حالة الكود.");
+    } else {
+      setDeleteError("");
       setCodes((prev) => prev.map((c) => (c.id === item.id ? { ...c, isActive: !c.isActive } : c)));
     }
   }
@@ -485,12 +490,12 @@ export default function AdminPage() {
 
         <section
           className={`rounded-2xl p-4 text-xs leading-relaxed border flex items-start gap-2.5 ${
-            mode === "supabase" && !modeWarning
+            mode === "mongodb" && !modeWarning
               ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
               : "bg-amber-50/80 border-amber-200 text-amber-900"
           }`}
         >
-          {mode === "supabase" && !modeWarning ? (
+          {mode === "mongodb" && !modeWarning ? (
             <Database className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
@@ -498,15 +503,15 @@ export default function AdminPage() {
           <div>
             {modeWarning ? (
               <span role="alert" className="text-rose-700">{modeWarning}</span>
-            ) : mode === "supabase" ? (
+            ) : mode === "mongodb" ? (
               <>
-                تُحفظ الأكواد الجديدة في Supabase. يمكنك إيقافها مؤقتًا أو حذفها نهائيًا.
+                تُحفظ الأكواد الجديدة في MongoDB. يمكنك إيقافها مؤقتًا أو حذفها نهائيًا.
                 تظهر أيضًا أكواد <code>M27</code> القديمة المحفوظة في هذا المتصفح.
               </>
             ) : (
               <>
                 يُحفظ سجل أكواد <code>M27</code> في هذا المتصفح، ويحفظ الخادم عمليات الإلغاء.
-                يتطلب ذلك تخزينًا دائمًا على الخادم أو إعداد Supabase على Vercel.
+                يتطلب ذلك تخزينًا دائمًا على الخادم أو إعداد MongoDB على Vercel.
               </>
             )}
             <span className="block mt-1">
@@ -536,7 +541,7 @@ export default function AdminPage() {
 
             <label className="space-y-1">
               <span className="text-xs font-semibold text-[#5D3C46]">
-                الحد الأقصى للأجهزة {mode === "stateless" ? "(يتطلب Supabase)" : ""}
+                الحد الأقصى للأجهزة {mode === "stateless" ? "(يتطلب MongoDB)" : ""}
               </span>
               <input
                 type="number"
@@ -638,7 +643,7 @@ export default function AdminPage() {
                       </p>
                       <p className="text-[11px] text-[#80606A]">
                         الانتهاء: {formatDate(item.expiresAt)}
-                        {item.mode === "supabase" && ` • الأجهزة: ${item.usesCount}/${item.maxUses}`}
+                        {item.mode === "mongodb" && ` • الأجهزة: ${item.usesCount}/${item.maxUses}`}
                       </p>
                     </div>
 
@@ -657,7 +662,7 @@ export default function AdminPage() {
                         نسخ
                       </button>
 
-                      {item.mode === "supabase" && (
+                      {item.mode === "mongodb" && (
                         <button
                           type="button"
                           onClick={() => handleToggle(item)}
@@ -689,28 +694,25 @@ export default function AdminPage() {
           <div className="space-y-4">
             <section
               className={`rounded-2xl p-4 text-xs leading-relaxed border flex items-start gap-2.5 ${
-                supportMode === "supabase"
+                supportMode === "mongodb"
                   ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
                   : "bg-amber-50/80 border-amber-200 text-amber-900"
               }`}
             >
-              {supportMode === "supabase" ? (
+              {supportMode === "mongodb" ? (
                 <Database className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
               ) : (
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
               )}
               <div>
-                {supportMode === "supabase" ? (
+                {supportMode === "mongodb" ? (
                   <>
-                    <strong>صندوق الدعم متصل بـ Supabase:</strong> جميع الرسائل المرسلة من صفحة «المساعدة والدعم»
+                    <strong>صندوق الدعم متصل بـ MongoDB:</strong> جميع الرسائل المرسلة من صفحة «المساعدة والدعم»
                     داخل التطبيق تصل هنا مباشرةً ويمكنك متابعة حالتها أو حذفها.
                   </>
                 ) : (
                   <>
-                    <strong>يلزم إعداد Supabase لاستقبال الرسائل من أجهزة المستخدمات:</strong> أضف{" "}
-                    <code>NEXT_PUBLIC_SUPABASE_URL</code> و<code>SUPABASE_SERVICE_ROLE_KEY</code> في إعدادات
-                    Vercel، ونفّذ ملفات الترحيل في <code>supabase/migrations/</code> (بما فيها{" "}
-                    <code>0005_support_sender_metadata.sql</code>).
+                    <strong>صندوق الدعم غير متصل.</strong> تحقّق من إعداد <code>MONGODB_URI</code> في Vercel.
                     {supportError && <span className="block mt-1 opacity-80">ملاحظة تقنية: {supportError}</span>}
                   </>
                 )}

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession, getSupabaseAdminClient } from "@/lib/server/auth";
+import { mongoAdminError } from "@/lib/server/mongodb";
+import { supportTickets } from "@/lib/server/support";
+import { getAdminSession } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 
@@ -17,11 +19,6 @@ export async function PATCH(
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
 
-  const sb = getSupabaseAdminClient();
-  if (!sb) {
-    return NextResponse.json({ error: "supabase_required" }, { status: 400 });
-  }
-
   const { id } = await context.params;
   let body: unknown;
   try {
@@ -35,16 +32,14 @@ export async function PATCH(
     return NextResponse.json({ error: "حالة غير صالحة" }, { status: 400 });
   }
 
-  const { error } = await sb
-    .from("support_requests")
-    .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
-    .eq("id", id);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+  try {
+    const result = await (await supportTickets()).updateOne({ _id: id }, {
+      $set: { status: parsed.data.status, updatedAt: new Date().toISOString() },
+    });
+    return NextResponse.json({ ok: !!result.matchedCount }, { status: result.matchedCount ? 200 : 404 });
+  } catch (error) {
+    return NextResponse.json({ error: mongoAdminError(error) }, { status: 503 });
   }
-
-  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(
@@ -56,16 +51,11 @@ export async function DELETE(
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
 
-  const sb = getSupabaseAdminClient();
-  if (!sb) {
-    return NextResponse.json({ error: "supabase_required" }, { status: 400 });
-  }
-
   const { id } = await context.params;
-  const { error } = await sb.from("support_requests").delete().eq("id", id);
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+  try {
+    await (await supportTickets()).deleteOne({ _id: id });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json({ error: mongoAdminError(error) }, { status: 503 });
   }
-
-  return NextResponse.json({ ok: true });
 }

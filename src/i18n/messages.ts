@@ -106,8 +106,7 @@ const ar = {
     fullName: "الاسم الكامل",
     google: "المتابعة بحساب Google",
     guestCta: "المتابعة كضيف محليًا دون حساب",
-    noSupabaseNote:
-      "يعمل التطبيق الآن بوضع التخزين المحلي الآمن (IndexedDB) على جهازك. لتفعيل المصادقة السحابية والمزامنة، أضف بيانات Supabase في ملف البيئة.",
+    cloudUnavailable: "تُحفظ بياناتك محليًا على هذا الجهاز. الحسابات والمزامنة السحابية غير متاحة حاليًا.",
   },
 };
 
@@ -217,8 +216,7 @@ const en: typeof ar = {
     fullName: "Full name",
     google: "Continue with Google",
     guestCta: "Continue locally as guest",
-    noSupabaseNote:
-      "Running in local persistent mode (IndexedDB) on your device. Add Supabase environment variables to enable cloud authentication and sync.",
+    cloudUnavailable: "Data is saved on this device. Cloud sign-in and sync are currently unavailable.",
   },
 };
 
@@ -328,8 +326,7 @@ const fr: typeof ar = {
     fullName: "Nom complet",
     google: "Continuer avec Google",
     guestCta: "Continuer localement en invité",
-    noSupabaseNote:
-      "Mode persistant local actif (IndexedDB). Ajoutez vos clés Supabase pour activer l'authentification et la synchronisation cloud.",
+    cloudUnavailable: "Les données sont enregistrées sur cet appareil. La connexion et la synchronisation en ligne sont indisponibles.",
   },
 };
 

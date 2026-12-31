@@ -6,11 +6,17 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { Button, Card, Field, Input } from "@/components/ui/Primitives";
 import { BotanicalMark } from "@/components/ui/Illustrations";
-import { getSupabaseBrowserClient } from "@/lib/db/supabase";
+import { cloudRequest } from "@/lib/db/cloud";
+
+import { AccessGate } from "@/components/layout/AccessGate";
 
 export default function LoginPage() {
+  return <AccessGate><AccountForm /></AccessGate>;
+}
+
+function AccountForm() {
   const router = useRouter();
-  const { dict, supabaseAvailable, updateProfile, notify } = useApp();
+  const { dict, cloudAvailable, updateProfile, notify } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,39 +25,30 @@ export default function LoginPage() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const sb = getSupabaseBrowserClient();
-    if (!sb) {
-      setError("لم يتم ربط Supabase بعد. يمكنك المتابعة كضيف محليًا.");
-      return;
-    }
     setLoading(true);
-    const { data, error: err } = await sb.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    if (data.user) {
-      await updateProfile({
-        id: data.user.id,
-        email: data.user.email || email,
-        isGuest: false,
-      });
+    try {
+      const result = await cloudRequest("sign-in/email", { email, password });
+      if (!result?.user) throw Error("تعذّر تسجيل الدخول.");
+      await updateProfile({ id: result.user.id, email: result.user.email, isGuest: false });
       notify("مرحبًا بعودتك!");
       router.push("/dashboard");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
 
   async function handleGoogle() {
-    const sb = getSupabaseBrowserClient();
-    if (!sb) {
-      setError("تسجيل الدخول عبر Google يتطلب تفعيل Supabase.");
-      return;
+    try {
+      const result = await cloudRequest("sign-in/social", {
+        provider: "google", callbackURL: window.location.origin + "/dashboard", disableRedirect: true,
+      });
+      if (!result?.url) throw Error("تسجيل الدخول عبر Google غير متاح.");
+      window.location.assign(result.url);
+    } catch (err) {
+      setError((err as Error).message);
     }
-    await sb.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/dashboard` },
-    });
   }
 
   return (
@@ -66,9 +63,9 @@ export default function LoginPage() {
           <p className="text-xs text-muted">{dict.tagline}</p>
         </div>
 
-        {!supabaseAvailable ? (
+        {!cloudAvailable ? (
           <div className="rounded-2xl border border-accent/40 bg-accent/15 p-3.5 text-xs text-ink leading-relaxed">
-            {dict.auth.noSupabaseNote}
+            {dict.auth.cloudUnavailable}
           </div>
         ) : null}
 
@@ -80,12 +77,12 @@ export default function LoginPage() {
             <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
           </Field>
           {error ? <p className="text-xs text-danger">{error}</p> : null}
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || !cloudAvailable}>
             {loading ? dict.common.loading : dict.auth.login}
           </Button>
         </form>
 
-        <Button type="button" variant="outline" className="w-full" onClick={handleGoogle}>
+        <Button type="button" variant="outline" className="w-full" disabled={!cloudAvailable} onClick={handleGoogle}>
           {dict.auth.google}
         </Button>
 

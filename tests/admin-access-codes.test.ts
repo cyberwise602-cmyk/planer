@@ -1,50 +1,45 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createClient } from "@supabase/supabase-js";
-import * as auth from "@/lib/server/auth";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "mongodb";
+import * as mongo from "@/lib/server/mongodb";
+import { hashCodeForStorage } from "@/lib/server/auth";
 import { createAccessCode, listAccessCodes } from "@/lib/server/access-codes";
 
-function database(fetch: typeof globalThis.fetch) {
-  const client = createClient("https://test.invalid", "test", {
-    auth: { autoRefreshToken: false, persistSession: false },
-    db: { retry: false },
-    global: { fetch },
-  });
-  vi.spyOn(auth, "getSupabaseAdminClient").mockReturnValue(client);
-}
-
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.stubEnv("MONGODB_URI", "mongodb://test.invalid");
+  vi.stubEnv("VERCEL", "1");
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe("admin access code creation", () => {
+  it("requires persistent storage on Vercel", async () => {
+    vi.stubEnv("MONGODB_URI", "");
+    expect((await listAccessCodes()).error).toContain("MONGODB_URI");
+    expect((await createAccessCode({ label: "test" })).ok).toBe(false);
+  });
+
   it.each([
-    [404, "PGRST205", "0008_repair_access_codes.sql"],
-    [400, "PGRST204", "بنية جدول"],
-    [403, "42501", "صلاحية"],
-    [401, "PGRST301", "SUPABASE_SERVICE_ROLE_KEY"],
-    [503, "PGRST001", "الاتصال"],
-  ] as const)("reports %s (%s) without revealing sensitive database details or issuing a fallback code", async (status, code, message) => {
-    const fetch = vi.fn(async () => Response.json({ code, message: "sensitive row contents" }, { status }));
-    database(fetch);
+    [13, "صلاحية"], [18, "MONGODB_URI"], [8000, "MONGODB_URI"], [6, "الاتصال"],
+  ] as const)("reports %s without revealing credentials or issuing a fallback code", async (code, message) => {
+    vi.spyOn(mongo, "getMongoDb").mockRejectedValue({ code, message: "sensitive row contents" });
     const listing = await listAccessCodes();
     expect(listing.error).toContain(message);
     const result = await createAccessCode({ label: "اختبار" });
     expect(result).toEqual({ ok: false, error: listing.error });
     expect(JSON.stringify(result)).not.toContain("sensitive");
-    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("retries a confirmed collision with a fresh code and returns the stored record", async () => {
-    const attempted: string[] = [];
-    database(async (_, init) => {
-      const row = JSON.parse(String(init?.body));
-      expect(row.code_hash).toBe(auth.hashCodeForStorage(row.code));
-      attempted.push(row.code);
-      if (attempted.length === 1) return Response.json({ code: "23505" }, { status: 409 });
-      return Response.json({ ...row, id: "saved", created_at: new Date().toISOString() }, { status: 201 });
-    });
+  it("retries a confirmed collision with a fresh code", async () => {
+    const insertOne = vi.fn().mockRejectedValueOnce({ code: 11000 }).mockResolvedValueOnce({});
+    vi.spyOn(mongo, "getMongoDb").mockResolvedValue({ collection: () => ({ insertOne }) } as unknown as Db);
     const result = await createAccessCode({ label: "  اختبار  ", maxUses: 3 });
-    expect(new Set(attempted).size).toBe(2);
+    const [first, second] = insertOne.mock.calls.map(call => call[0]);
+    expect(second.code).not.toBe(first.code);
+    expect(second.codeHash).toBe(hashCodeForStorage(second.code));
     expect(result).toMatchObject({ ok: true, record: {
-      id: "saved", label: "اختبار", code: attempted[1], mode: "supabase", maxUses: 3,
+      id: second._id, label: "اختبار", code: second.code, mode: "mongodb", maxUses: 3,
     } });
   });
 });

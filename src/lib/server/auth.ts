@@ -1,7 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export const ADMIN_COOKIE_NAME = "my2027_admin_session";
 export const ACCESS_COOKIE_NAME = "my2027_access_session";
@@ -67,7 +66,7 @@ export interface AccessSession {
   userId: string;
   codeId: string;
   label: string;
-  mode: "supabase" | "stateless";
+  mode: "mongodb" | "stateless";
   deviceId: string;
   iat: number;
   exp: number;
@@ -97,7 +96,8 @@ export async function getAccessSession(): Promise<AccessSession | null> {
   const raw = store.get(ACCESS_COOKIE_NAME)?.value;
   const session = verifySignedPayload<AccessSession>(raw);
   if (!session || !session.userId || !session.codeId || session.exp < Date.now()) return null;
-  return session;
+  // Previously issued database cookies keep their original UUID after import.
+  return { ...session, mode: session.mode === "stateless" ? "stateless" : "mongodb" };
 }
 
 export function setAdminSessionCookie(res: NextResponse) {
@@ -140,7 +140,7 @@ export function clearAccessSessionCookie(res: NextResponse) {
   });
 }
 
-// --- Stateless HMAC-signed Access Codes (work on Vercel without any DB) ---
+// --- Legacy signed access codes ---
 // Format: M27-<payloadBase64Url>-<sig12>
 // Payload: "<id6>.<expDayOr0>" (expDay = UTC days since epoch)
 export function generateStatelessCode(expiresInDays?: number | null): {
@@ -211,30 +211,6 @@ export function verifyStatelessCode(input: string): {
     userId: `u_${rawId.toLowerCase()}`,
     expiresAt: expDay > 0 ? new Date((expDay + 1) * 86_400_000 - 1).toISOString() : null,
   };
-}
-
-// --- Supabase Service-Role Admin Client ---
-export function isSupabaseAdminConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
-}
-
-let supabaseAdmin: SupabaseClient | null = null;
-
-export function getSupabaseAdminClient(): SupabaseClient | null {
-  if (!isSupabaseAdminConfigured()) return null;
-  if (!supabaseAdmin) {
-    supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),
-      process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
-      {
-        auth: { persistSession: false, autoRefreshToken: false },
-      }
-    );
-  }
-  return supabaseAdmin;
 }
 
 export function hashCodeForStorage(code: string): string {
