@@ -24,3 +24,5 @@ supabase/
 
 # OS / docs
 .DS_Store
+
+.access-revocations/

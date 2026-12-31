@@ -3,7 +3,7 @@ import {AndroidSettings} from "@/components/layout/DeviceDiary";
 
 import React from "react";
 import Link from "next/link";
-import { ChevronLeft, Download, LogOut, Palette, Shield, CreditCard } from "lucide-react";
+import { Bell, ChevronLeft, Download, LogOut, Palette, Shield, CreditCard } from "lucide-react";
 import { LocalDataConfirmation } from "@/components/layout/LocalDataConfirmation";
 import { useApp } from "@/context/AppContext";
 import { Button, Card, Field, Input, PageHeader, Select } from "@/components/ui/Primitives";
@@ -30,6 +30,7 @@ export default function SettingsPage() {
 
       <div className="settings-links">
         {[
+          { href: "/reminders?tab=settings", label: "الإشعارات والتذكيرات", icon: Bell },
           { href: "/settings/themes", label: "الألوان والخطوط", icon: Palette },
           { href: "/settings/privacy", label: "الخصوصية وقفل التطبيق", icon: Shield },
           { href: "/settings/export", label: "تصدير البيانات والطباعة", icon: Download },

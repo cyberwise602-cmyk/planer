@@ -1,3 +1,4 @@
+import { requireAccessSession } from "@/lib/server/access-session";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { aiProposalSchema, getAIProviderStatus } from "@/lib/domain/ai";
@@ -19,6 +20,8 @@ const requestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const { response: denied } = await requireAccessSession();
+  if (denied) return denied;
   const status = getAIProviderStatus();
   if (!status.configured) {
     return NextResponse.json(

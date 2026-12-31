@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { Button, Field, Input, Select } from "@/components/ui/Primitives";
 import { useApp } from "@/context/AppContext";
+import { toISODate, addDays } from "@/lib/domain/dates";
+import { clockFor } from "@/lib/domain/reminder-timeline";
 import { getReminderSchedule, PRAYER_LABELS_AR } from "@/lib/domain/reminders";
 import type { ReminderKind, SmartReminder } from "@/types/models";
 import { reminderKinds, ReminderIcon } from "./ReminderIcon";
@@ -24,9 +26,11 @@ export function ReminderEditor({ initial, close }: {
   close: () => void;
 }) {
   const { upsertItem, removeItem, notify, preferences, profile, data } = useApp();
+  const today = toISODate(new Date(), profile.timezone);
   const editing = data.reminders.find(r => r.id === initial.id);
   const [draft, setDraft] = useState<SmartReminder>(() => ({
     ...initial,
+    onceDate: initial.onceDate || addDays(today, 1),
     times: initial.times?.length ? initial.times : ["09:00"],
     prayers: initial.prayers?.length ? initial.prayers : prayerKeys,
     daysOfWeek: initial.daysOfWeek.length ? initial.daysOfWeek : [0, 1, 2, 3, 4, 5, 6],
@@ -38,12 +42,15 @@ export function ReminderEditor({ initial, close }: {
   const { scheduleType, daysOfWeek, times = [], prayers = [], soundEnabled } = draft;
   const interval = scheduleType === "interval";
   const prayer = scheduleType === "prayer";
-  const error = !daysOfWeek.length ? "اختاري يومًا واحدًا على الأقل."
+  const once = scheduleType === "once";
+  const [{ next }] = getReminderSchedule([{ ...draft, enabled: true, snoozedUntil: undefined }], new Date(), profile, preferences.prayerSettings, preferences.notificationSettings);
+  const error = once && (!draft.onceDate || !(clockFor(profile.timezone)(draft.onceDate, times[0]) > Date.now())) ? "اختاري تاريخًا ووقتًا في المستقبل."
+    : once && !next ? "هذا الموعد ضمن ساعات الهدوء. اختاري وقتًا آخر."
+    : !once && !daysOfWeek.length ? "اختاري يومًا واحدًا على الأقل."
     : interval && (!draft.activeStart || !draft.activeEnd || draft.activeStart >= draft.activeEnd) ? "اختاري وقت نهاية بعد وقت البداية."
     : prayer && !prayers.length ? "اختاري صلاة واحدة على الأقل."
     : scheduleType === "fixed_times" && (!times.length || times.includes("") || new Set(times).size !== times.length) ? "اختاري أوقاتًا صحيحة ومختلفة."
     : "";
-  const [{ next }] = getReminderSchedule([{ ...draft, enabled: true, snoozedUntil: undefined }], new Date(), profile, preferences.prayerSettings, preferences.notificationSettings);
 
   function currentRecord(): SmartReminder {
     return {
@@ -53,7 +60,8 @@ export function ReminderEditor({ initial, close }: {
       message: draft.message.trim() || "حان موعد تذكيرك.",
       snoozedUntil: undefined,
       linkPath: draft.kind === initial.kind ? initial.linkPath : reminderKinds[draft.kind].href,
-      times: scheduleType === "fixed_times" ? [...times].sort() : undefined,
+      onceDate: once ? draft.onceDate : undefined,
+      times: once ? [times[0]] : scheduleType === "fixed_times" ? [...times].sort() : undefined,
       prayers: prayer ? prayers : undefined, prayerOffsetMinutes: prayer ? draft.prayerOffsetMinutes : undefined,
       intervalMinutes: interval ? draft.intervalMinutes : undefined,
       activeStart: interval ? draft.activeStart : undefined, activeEnd: interval ? draft.activeEnd : undefined,
@@ -94,12 +102,21 @@ export function ReminderEditor({ initial, close }: {
       </div>
       <fieldset className="space-y-3">
         <legend className="mb-2 font-bold">متى أذكّركِ؟</legend>
-        <div className="grid grid-cols-3 gap-1.5">
-          {([["fixed_times", "وقت محدّد"], ["interval", "كل فترة"], ["prayer", "مع الأذان"]] as const).map(([key, label]) =>
+        <div className="grid grid-cols-2 gap-1.5">
+          {([["once", "مرة واحدة"], ["fixed_times", "أوقات متكررة"], ["interval", "كل فترة"], ["prayer", "مع الأذان"]] as const).map(([key, label]) =>
             <button className={optionStyle} type="button" key={key} aria-pressed={scheduleType === key} onClick={() => patch({ scheduleType: key })}>{label}</button>
           )}
         </div>
-        {interval ? (
+        {once ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="التاريخ" className="min-w-0">
+              <Input type="date" required min={today} dir="ltr" value={draft.onceDate} onChange={e => patch({ onceDate: e.target.value })}/>
+            </Field>
+            <Field label="الوقت" className="min-w-0">
+              <Input type="time" required dir="ltr" value={times[0]} onChange={e => patch({ times: [e.target.value] })}/>
+            </Field>
+          </div>
+        ) : interval ? (
           <div className="space-y-3">
             <Field label="الفاصل بالدقائق">
               <Select value={draft.intervalMinutes} onChange={e => patch({ intervalMinutes: Number(e.target.value) })}>
@@ -135,7 +152,7 @@ export function ReminderEditor({ initial, close }: {
           </div>
         )}
       </fieldset>
-      <fieldset>
+      {!once && <fieldset>
         <div className="spread mb-1">
           <span className="font-bold">أيام التكرار</span>
           <button type="button" className="min-h-10 text-xs font-bold text-primary" onClick={() => patch({ daysOfWeek: daysOfWeek.length === 7 ? [] : [0,1,2,3,4,5,6] })}>
@@ -145,7 +162,7 @@ export function ReminderEditor({ initial, close }: {
         <div className="grid grid-cols-4 gap-1.5">
           {[6,0,1,2,3,4,5].map(d => <button key={d} type="button" className={optionStyle} aria-pressed={daysOfWeek.includes(d)} onClick={() => patch({ daysOfWeek: toggle(daysOfWeek, d) })}>{weekdays[d]}</button>)}
         </div>
-      </fieldset>
+      </fieldset>}
       <div className="space-y-2">
         <div className="spread">
           <span className="flex items-center gap-2 font-bold">

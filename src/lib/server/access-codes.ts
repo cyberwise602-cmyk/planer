@@ -1,5 +1,12 @@
 import crypto from "crypto";
 import {
+  isSignedCodeRevoked,
+  prepareLocalRevocations,
+  revokeSignedCode,
+  signedCodeId,
+  storageError,
+} from "./code-revocations";
+import {
   generateReadableCode,
   generateStatelessCode,
   getSupabaseAdminClient,
@@ -52,7 +59,12 @@ function mapRow(row: SupabaseAccessCodeRow): AccessCodeRecord {
 export async function listAccessCodes(): Promise<{ mode: "supabase" | "stateless"; codes: AccessCodeRecord[]; error?: string }> {
   const sb = getSupabaseAdminClient();
   if (!sb) {
-    return { mode: "stateless", codes: [] };
+    try {
+      await prepareLocalRevocations();
+      return { mode: "stateless", codes: [] };
+    } catch {
+      return { mode: "stateless", codes: [], error: storageError };
+    }
   }
   const { data, error } = await sb
     .from("access_codes")
@@ -60,8 +72,7 @@ export async function listAccessCodes(): Promise<{ mode: "supabase" | "stateless
     .order("created_at", { ascending: false });
 
   if (error) {
-    // Table may not be migrated yet — gracefully report stateless fallback notice
-    return { mode: "stateless", codes: [], error: error.message };
+    return { mode: "supabase", codes: [], error: storageError };
   }
   return { mode: "supabase", codes: (data as SupabaseAccessCodeRow[]).map(mapRow) };
 }
@@ -97,10 +108,13 @@ export async function createAccessCode(input: {
     if (!error && data) {
       return { ok: true, record: mapRow(data as SupabaseAccessCodeRow) };
     }
-    // If access_codes table isn't migrated yet, fall back to stateless signed code
-    if (error && !error.message.includes("access_codes")) {
-      return { ok: false, error: error.message };
-    }
+    return { ok: false, error: "تعذّر حفظ الكود في قاعدة البيانات." };
+  }
+
+  try {
+    await prepareLocalRevocations();
+  } catch {
+    return { ok: false, error: storageError };
   }
 
   const generated = generateStatelessCode(expiresInDays);
@@ -130,6 +144,14 @@ export async function toggleAccessCode(id: string, isActive: boolean): Promise<{
 }
 
 export async function deleteAccessCode(id: string): Promise<{ ok: boolean; error?: string }> {
+  if (signedCodeId.test(id)) {
+    try {
+      await revokeSignedCode(id);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: storageError };
+    }
+  }
   const sb = getSupabaseAdminClient();
   if (!sb) return { ok: false, error: "supabase_required" };
   const { error } = await sb.from("access_codes").delete().eq("id", id);
@@ -138,8 +160,8 @@ export async function deleteAccessCode(id: string): Promise<{ ok: boolean; error
 }
 
 export type VerifyCodeResult =
-  | { ok: true; userId: string; codeId: string; label: string; mode: "supabase" | "stateless" }
-  | { ok: false; error: "invalid_code" | "revoked" | "expired" | "max_uses_reached" };
+  | { ok: true; userId: string; codeId: string; label: string; mode: "supabase" | "stateless"; expiresAt: string | null }
+  | { ok: false; error: "unavailable" | "invalid_code" | "revoked" | "expired" | "max_uses_reached" };
 
 export async function verifyAndActivateCode(rawCode: string, deviceId: string): Promise<VerifyCodeResult> {
   const normalized = rawCode.trim().toUpperCase().replace(/\s+/g, "");
@@ -153,8 +175,14 @@ export async function verifyAndActivateCode(rawCode: string, deviceId: string): 
     if (!check.valid) {
       return { ok: false, error: check.expired ? "expired" : "invalid_code" };
     }
+    try {
+      if (await isSignedCodeRevoked(check.codeId!)) return { ok: false, error: "revoked" };
+    } catch {
+      return { ok: false, error: "unavailable" };
+    }
     return {
       ok: true,
+      expiresAt: check.expiresAt ?? null,
       userId: check.userId!,
       codeId: check.codeId!,
       label: "مستخدمة",
@@ -175,7 +203,8 @@ export async function verifyAndActivateCode(rawCode: string, deviceId: string): 
     .eq("code_hash", codeHash)
     .maybeSingle();
 
-  if (error || !data) {
+  if (error) return { ok: false, error: "unavailable" };
+  if (!data) {
     return { ok: false, error: "invalid_code" };
   }
 
@@ -191,28 +220,29 @@ export async function verifyAndActivateCode(rawCode: string, deviceId: string): 
   const safeDeviceId = deviceId || crypto.randomUUID();
   const alreadyBound = devices.some((d) => d.deviceId === safeDeviceId);
 
-  if (!alreadyBound) {
-    if (row.uses_count >= row.max_uses) {
-      return { ok: false, error: "max_uses_reached" };
-    }
-    const nextDevices = [...devices, { deviceId: safeDeviceId, activatedAt: new Date().toISOString() }];
-    await sb
-      .from("access_codes")
-      .update({
-        uses_count: row.uses_count + 1,
-        used_devices: nextDevices,
-        last_used_at: new Date().toISOString(),
-      })
-      .eq("id", row.id);
-  } else {
-    await sb
-      .from("access_codes")
-      .update({ last_used_at: new Date().toISOString() })
-      .eq("id", row.id);
+  if (!alreadyBound && row.uses_count >= row.max_uses) {
+    return { ok: false, error: "max_uses_reached" };
   }
+  const now = new Date().toISOString();
+  const { data: updated, error: updateError } = await sb
+    .from("access_codes")
+    .update({
+      last_used_at: now,
+      ...(!alreadyBound && {
+        uses_count: row.uses_count + 1,
+        used_devices: [...devices, { deviceId: safeDeviceId, activatedAt: now }],
+      }),
+    })
+    .eq("id", row.id)
+    .eq("is_active", true)
+    .select("id")
+    .maybeSingle();
+  if (updateError) return { ok: false, error: "unavailable" };
+  if (!updated) return { ok: false, error: "revoked" };
 
   return {
     ok: true,
+    expiresAt: row.expires_at,
     userId: `u_${row.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 16)}`,
     codeId: row.id,
     label: row.label,
@@ -221,15 +251,15 @@ export async function verifyAndActivateCode(rawCode: string, deviceId: string): 
 }
 
 export async function isAccessCodeStillActive(codeId: string, mode: "supabase" | "stateless"): Promise<boolean> {
-  if (mode === "stateless") return true;
+  if (mode === "stateless") return !(await isSignedCodeRevoked(codeId));
   const sb = getSupabaseAdminClient();
-  if (!sb) return true;
+  if (!sb) throw new Error(storageError);
   const { data, error } = await sb
     .from("access_codes")
     .select("is_active, expires_at")
     .eq("id", codeId)
     .maybeSingle();
-  if (error) return true; // avoid locking users out on transient DB issue
+  if (error) throw error;
   if (!data) return false;
   if (!data.is_active) return false;
   if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) return false;

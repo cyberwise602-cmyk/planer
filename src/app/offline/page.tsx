@@ -10,7 +10,7 @@ export default function OfflinePage() {
         </div>
         <h1 className="text-xl font-bold text-ink">أنت غير متصل حاليًا</h1>
         <p className="text-sm text-muted">
-          يمكنك متابعة تصفح مخططك وحفظ مهامك ويومياتك محليًا، وستتم مزامنتها تلقائيًا عند عودة الاتصال.
+          بياناتكِ المحفوظة باقية على الجهاز. اتّصلي بالإنترنت للتحقق من كود الدخول والعودة إلى المفكرة.
         </p>
         <Link
           href="/dashboard"

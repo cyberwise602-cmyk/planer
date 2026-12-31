@@ -1,6 +1,7 @@
+import { requireAccessSession } from "@/lib/server/access-session";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAccessSession, getSupabaseAdminClient } from "@/lib/server/auth";
+import { getSupabaseAdminClient } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest) {
   }
 
   const receivedAt = new Date().toISOString();
-  const accessSession = await getAccessSession();
+  const { session: accessSession, response } = await requireAccessSession();
+  if (response) return response;
   const senderLabel = (accessSession?.label || parsed.data.senderLabel || "").trim().slice(0, 120) || null;
   const accessCodeId = accessSession?.codeId || null;
 

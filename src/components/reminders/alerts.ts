@@ -70,3 +70,7 @@ export async function showDeviceAlert(alert: AppNotification, enabled: boolean, 
     return false;
   }
 }
+
+export function devicePreview(alert: AppNotification, hide?: boolean) {
+  return hide ? { ...alert, title: "MY 2027", body: "لديكِ تذكير جديد.", linkPath: "/notifications" } : alert;
+}

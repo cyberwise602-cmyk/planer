@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Download, KeyRound, Lock, Share, Smartphone, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 import { diaryImage } from "@/components/ui/DiaryArt";
@@ -11,9 +11,12 @@ import {
   isStandaloneDisplayMode,
   setCachedActiveUser,
   ACTIVE_USER_CHANGE_EVENT,
+  ACTIVE_USER_STORAGE_KEY,
 } from "@/lib/access/client";
 
-type GateStatus = "checking" | "browser_blocked" | "needs_code" | "authorized";
+const SESSION_CHECK_MS = 15_000;
+
+type GateStatus = "unavailable" | "checking" | "browser_blocked" | "needs_code" | "authorized";
 type Device = "android" | "ios" | "desktop";
 type InstallEvent = Event & { prompt: () => Promise<void> };
 
@@ -26,46 +29,80 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [revokedNotice, setRevokedNotice] = useState(false);
 
+  const pendingCheck = useRef<AbortController | null>(null);
+
+  const cancelCheck = useCallback(() => {
+    pendingCheck.current?.abort();
+    pendingCheck.current = null;
+  }, []);
+
   const checkSession = useCallback(async () => {
     if (!isStandaloneDisplayMode()) {
+      cancelCheck();
       setStatus("browser_blocked");
       return;
     }
-
-    const cached = getCachedActiveUser();
+    if (pendingCheck.current) return;
+    const request = new AbortController();
+    pendingCheck.current = request;
+    const timeout = window.setTimeout(() => request.abort(), 10_000);
     try {
-      const res = await fetch("/api/access/session", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.active && json?.userId) {
-          if (!cached || cached.userId !== json.userId || cached.codeId !== json.codeId) {
-            setCachedActiveUser({
-              userId: json.userId,
-              codeId: json.codeId,
-              label: json.label || "مستخدمة",
-              mode: json.mode || "stateless",
-              activatedAt: cached?.activatedAt || new Date().toISOString(),
-            });
-          }
-          setRevokedNotice(false);
-          setStatus("authorized");
-          return;
-        }
-      }
-      if (res.status === 403) {
-        setRevokedNotice(true);
-      }
-      clearCachedActiveUser();
-      setStatus("needs_code");
-    } catch {
-      // Offline fallback: allow previously activated standalone user to continue locally
-      if (cached?.userId) {
-        setStatus("authorized");
-      } else {
+      const res = await fetch("/api/access/session", { cache: "no-store", signal: request.signal });
+      if (pendingCheck.current !== request) return;
+      if (res.status === 401 || res.status === 403) {
+        setRevokedNotice(res.status === 403);
+        clearCachedActiveUser();
         setStatus("needs_code");
+        return;
       }
+      if (!res.ok) throw new Error("Session unavailable");
+      const user = await res.json();
+      if (pendingCheck.current !== request) return;
+      if (!user?.active || !user.userId || !user.codeId) throw new Error("Invalid session response");
+      const cached = getCachedActiveUser();
+      if (cached?.userId !== user.userId || cached?.codeId !== user.codeId) {
+        setCachedActiveUser({
+          userId: user.userId,
+          codeId: user.codeId,
+          label: user.label || "مستخدمة",
+          mode: user.mode,
+          activatedAt: new Date().toISOString(),
+        });
+      }
+      setRevokedNotice(false);
+      setStatus("authorized");
+    } catch {
+      if (pendingCheck.current === request) setStatus("unavailable");
+    } finally {
+      window.clearTimeout(timeout);
+      if (pendingCheck.current === request) pendingCheck.current = null;
     }
-  }, []);
+  }, [cancelCheck]);
+
+  useEffect(() => {
+    if (status !== "authorized" && status !== "unavailable") return;
+    const refresh = () => {
+      if (!document.hidden) void checkSession();
+    };
+    const offline = () => {
+      cancelCheck();
+      setStatus("unavailable");
+    };
+    const timer = window.setInterval(refresh, SESSION_CHECK_MS);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", offline);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", offline);
+    };
+  }, [status, checkSession, cancelCheck]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -80,12 +117,23 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     };
     const onInstalled = () => {
       setInstallPrompt(null);
-      setTimeout(() => checkSession(), 300);
+      void checkSession();
     };
     const onUserChange = (event: Event) => {
       const detail = event instanceof CustomEvent ? event.detail : getCachedActiveUser();
       if (!detail && isStandaloneDisplayMode()) {
+        cancelCheck();
         setStatus("needs_code");
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== ACTIVE_USER_STORAGE_KEY && event.key !== null) return;
+      cancelCheck();
+      if (!getCachedActiveUser()) {
+        onUserChange(event);
+      } else {
+        setStatus("checking");
+        void checkSession();
       }
     };
 
@@ -95,6 +143,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     window.addEventListener(ACTIVE_USER_CHANGE_EVENT, onUserChange);
+    window.addEventListener("storage", onStorage);
     standaloneQuery.addEventListener?.("change", onDisplayChange);
 
     checkSession();
@@ -102,10 +151,12 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      cancelCheck();
       window.removeEventListener(ACTIVE_USER_CHANGE_EVENT, onUserChange);
+      window.removeEventListener("storage", onStorage);
       standaloneQuery.removeEventListener?.("change", onDisplayChange);
     };
-  }, [checkSession]);
+  }, [checkSession, cancelCheck]);
 
   async function handleInstall() {
     if (!installPrompt) return;
@@ -127,6 +178,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    cancelCheck();
     setSubmitting(true);
     try {
       const res = await fetch("/api/access/verify", {
@@ -158,6 +210,18 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
 
   if (status === "authorized") {
     return <>{children}</>;
+  }
+
+  if (status === "unavailable") {
+    return (
+      <main dir="rtl" lang="ar" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#FFF9F8] text-[#442730] text-center p-6">
+        <Lock className="h-8 w-8 text-[#B83F63]" />
+        <p role="alert">تعذّر التحقق من كود الدخول. تأكدي من اتصال الإنترنت للمتابعة.</p>
+        <button type="button" onClick={checkSession} className="rounded-xl bg-[#B83F63] px-5 py-3 text-white">
+          إعادة المحاولة
+        </button>
+      </main>
+    );
   }
 
   if (status === "checking") {
@@ -277,7 +341,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
 
         {revokedNotice && (
           <div className="rounded-xl bg-[#FCEAF0] border border-[#ac2948]/25 px-3 py-2 text-xs text-[#ac2948]">
-            تم إيقاف الكود السابق أو انتهت صلاحيته. أدخلي كودًا فعالًا للمتابعة.
+            لم يعد الكود السابق صالحًا. تم تسجيل خروجكِ. أدخلي كودًا جديدًا للمتابعة.
           </div>
         )}
 

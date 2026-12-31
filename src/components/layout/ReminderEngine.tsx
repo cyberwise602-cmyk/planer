@@ -4,83 +4,94 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { calculatePrayerTimes } from "@/lib/domain/prayer";
+import { useBackgroundSchedule } from "@/components/reminders/background";
+import { useTimeline } from "@/components/reminders/useTimeline";
 import { toISODate } from "@/lib/domain/dates";
-import { getDueReminders, type DueReminderMatch } from "@/lib/domain/reminders";
+import { pendingEntries, type TimelineEntry } from "@/lib/domain/reminder-timeline";
+import { getLocalHHMM, isWithinQuietHours } from "@/lib/domain/reminders";
 import { uid } from "@/lib/utils";
-import { makeAlert, playGentleChime, showDeviceAlert } from "@/components/reminders/alerts";
+import { devicePreview, makeAlert, playGentleChime, showDeviceAlert } from "@/components/reminders/alerts";
 import { ReminderIcon } from "@/components/reminders/ReminderIcon";
 
-type PendingAlert = DueReminderMatch & { notificationId: string };
-
 export function ReminderEngine() {
-  const { hydrated, profile, preferences, data, upsertItem, notify } = useApp();
-  const [pending, setPending] = useState<PendingAlert[]>([]);
-  const triggered = useRef(new Map<string, string>());
-  const { notificationSettings: settings, prayerSettings } = preferences;
+  const { hydrated, profile, preferences, data, upsertItem, replaceCollection, notify, activeAccessUser } = useApp();
+  const [pending, setPending] = useState<TimelineEntry[]>([]);
+  const timeline = useTimeline(14);
+  const settings = preferences.notificationSettings;
+  const background = useBackgroundSchedule(timeline, settings.enabled);
   const snoozeMinutes = settings.snoozeMinutes ?? 10;
+  const cursorKey = "my2027_checked_" + activeAccessUser?.userId;
+  const cursor = useRef(0);
+  const handled = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!hydrated || !data.reminders.some(r => r.enabled)) return;
+    if (!hydrated || !activeAccessUser) return;
+    if (!cursor.current) {
+      try { cursor.current = Number(localStorage.getItem(cursorKey)) || Date.now() - 60000; }
+      catch { cursor.current = Date.now() - 60000; }
+    }
     function checkDue() {
-      const now = new Date();
-      let times = null;
-      if (data.reminders.some(r => r.enabled && r.scheduleType === "prayer")) {
-        try {
-          times = calculatePrayerTimes(toISODate(now, profile.timezone), profile.latitude, profile.longitude, profile.timezone, prayerSettings);
-        } catch {
-          // Other reminders don't depend on prayer calculations.
-        }
-      }
-      const due = getDueReminders(data.reminders, now, times, settings, profile.timezone)
-        .filter(m => triggered.current.get(m.reminder.id) !== m.triggerKey);
-      if (!due.length) return;
-
-      // Reserve all matches before the first write can restart this effect.
-      const batch = due.map(match => {
-        const r = match.reminder;
-        triggered.current.set(r.id, match.triggerKey);
-        const title = match.slotLabel ? `${r.title} — ${match.slotLabel}` : r.title;
-        const alert = makeAlert(profile.id, r.kind, title, r.message, r.linkPath);
-        return { match, alert };
+      const now = Date.now();
+      const known = new Set([...handled.current, ...data.notifications.map(n => n.id)]);
+      const matches = pendingEntries(timeline, now, cursor.current, settings.catchUp !== false, known);
+      cursor.current = now;
+      try { localStorage.setItem(cursorKey, String(now)); } catch {}
+      if (!matches.length) return;
+      for (const m of matches) handled.current.add(m.id);
+      const fresh = matches.filter(m => now - m.at < 60000);
+      const alerts = matches.map(m => {
+        const r = m.reminder;
+        const title = m.slotLabel ? `${r.title} — ${m.slotLabel}` : r.title;
+        const stamp = new Date(m.at).toISOString();
+        return {
+          ...makeAlert(profile.id, m.source === "reminders" ? r.kind : m.source, title, r.message, r.linkPath),
+          id: m.id, scheduledFor: stamp, createdAt: stamp, missed: now - m.at >= 60000,
+          reminderId: m.source === "reminders" ? r.id : undefined,
+        };
       });
-      setPending(prev => [...prev, ...batch.map(({ match, alert }) => ({ ...match, notificationId: alert.id }))]);
+      void replaceCollection("notifications", [...alerts.reverse(), ...data.notifications])
+        .catch(() => notify("تعذّر حفظ التذكير في سجل الإشعارات.", "warning"));
+      if (matches.length > fresh.length) notify(`أُضيفت التذكيرات الفائتة إلى الإشعارات (${matches.length - fresh.length}).`, "info");
+      if (!fresh.length) return;
+      setPending(prev => [...prev, ...fresh]);
       const foreground = document.visibilityState === "visible";
-      if (foreground && due.some(m => m.reminder.soundEnabled)) playGentleChime();
-      for (const { match, alert } of batch) {
-        const r = match.reminder;
-        void showDeviceAlert(alert, settings.enabled, !foreground && r.soundEnabled, `${r.id}-${match.triggerKey}`);
-        void Promise.all([
-          upsertItem("reminders", { ...r, lastTriggeredKey: match.triggerKey, snoozedUntil: undefined }),
-          upsertItem("notifications", alert),
-        ]).catch(() => notify("تعذّر حفظ التذكير في سجل الإشعارات.", "warning"));
+      if (foreground && fresh.some(m => m.reminder.soundEnabled)) playGentleChime();
+      if (background) return;
+      for (const m of fresh) {
+        const alert = alerts.find(n => n.id === m.id)!;
+        void showDeviceAlert(devicePreview(alert, settings.hidePreview), settings.enabled, !foreground && m.reminder.soundEnabled);
       }
     }
     checkDue();
-    const timer = setInterval(checkDue, 15_000);
-    function onVisible() {
-      if (document.visibilityState === "visible") checkDue();
-    }
-    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(checkDue, 10000);
+    document.addEventListener("visibilitychange", checkDue);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("visibilitychange", checkDue);
     };
-  }, [hydrated, data.reminders, profile, settings, prayerSettings, upsertItem, notify]);
+  }, [hydrated, activeAccessUser, cursorKey, background, timeline, data.notifications, profile.id, settings, replaceCollection, notify]);
 
   const active = pending[0];
   function dismiss(read = false) {
     if (read) {
-      const item = data.notifications.find(n => n.id === active.notificationId);
+      const item = data.notifications.find(n => n.id === active.id);
       if (item && !item.readAt) void upsertItem("notifications", { ...item, readAt: new Date().toISOString() });
     }
     setPending(items => items.slice(1));
   }
   function snooze() {
-    const reminder = data.reminders.find(r => r.id === active.reminder.id);
+    const reminder = active.source === "reminders" ? data.reminders.find(r => r.id === active.reminder.id) : active.reminder;
     if (reminder?.enabled) {
-      const snoozedUntil = new Date(Date.now() + snoozeMinutes * 60000).toISOString();
-      void upsertItem("reminders", { ...reminder, snoozedUntil });
+      const date = new Date(Date.now() + snoozeMinutes * 60000);
+      const time = getLocalHHMM(date, profile.timezone);
+      if (reminder.kind !== "prayer" && settings.quietEnabled !== false && isWithinQuietHours(time, settings.quietStart, settings.quietEnd)) {
+        notify("ينتهي وقت الغفوة ضمن ساعات الهدوء. اختاري مدة أخرى من الإعدادات.", "warning");
+        return;
+      }
+      const record = active.source === "reminders" ? reminder : {
+        ...reminder, id: uid(), onceDate: toISODate(date, profile.timezone), times: [time],
+      };
+      void upsertItem("reminders", { ...record, snoozedUntil: date.toISOString() });
       notify(`تم تأجيل التذكير ${snoozeMinutes} د.`);
     }
     dismiss(true);
@@ -98,7 +109,7 @@ export function ReminderEngine() {
   }
 
   return active ? (
-        <div key={active.notificationId}
+        <div key={active.id}
           className="fixed top-[calc(env(safe-area-inset-top)+10px)] inset-x-0 mx-auto z-50 w-full max-w-[440px] px-3 no-print animate-bloom" role="alert">
           <div className="diary-reminder rounded-3xl p-4 space-y-3">
             <div className="flex items-start gap-3">

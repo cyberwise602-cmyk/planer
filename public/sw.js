@@ -1,4 +1,4 @@
-const CACHE_NAME = "my2027-app-v6";
+const CACHE_NAME = "my2027-app-v8";
 const STATIC_ASSETS = [
   "/",
   "/dashboard",
@@ -102,30 +102,26 @@ self.addEventListener("push", (event) => {
     }
   })();
 
-  event.waitUntil(
-    self.registration.showNotification(payload.title || "MY 2027", {
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window" });
+    const visible = windows.some(client => client.visibilityState === "visible");
+    await self.registration.showNotification(payload.title || "MY 2027", {
       body: payload.body || "تذكير لطيف من تطبيقك.",
-      icon: "/icons/ribbon-192.png",
-      badge: "/icons/ribbon-192.png",
-      dir: "rtl",
-      lang: "ar",
-      data: { url: payload.url || "/dashboard" },
-    })
-  );
+      icon: "/icons/ribbon-192.png", badge: "/icons/ribbon-192.png",
+      dir: "rtl", lang: "ar", silent: visible || !!payload.silent,
+      tag: payload.tag, data: { url: payload.url || "/notifications" },
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = event.notification.data?.url || "/dashboard";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          client.navigate(target);
-          return client.focus();
-        }
-      }
-      return self.clients.openWindow(target);
-    })
-  );
+  event.waitUntil((async () => {
+    const url = new URL(event.notification.data?.url || "/notifications", self.location.origin);
+    if (url.origin !== self.location.origin) return;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const match = windows.find(client => client.url === url.href);
+    if (match) return match.focus();
+    return self.clients.openWindow(url.href);
+  })());
 });

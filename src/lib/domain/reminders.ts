@@ -84,7 +84,7 @@ export function getDailySlotsForReminder(
     return slots;
   }
 
-  if (reminder.scheduleType === "fixed_times") {
+  if (reminder.scheduleType === "fixed_times" || reminder.scheduleType === "once") {
     return Array.from(new Set(reminder.times || []))
       .filter((t) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))
       .map((t) => ({ minuteOfDay: timeToMinutes(t), hhmm: t }))
@@ -151,6 +151,14 @@ export function getNextReminderOccurrence(
     }
   }
 
+  if (reminder.scheduleType === "once") {
+    const slot = getDailySlotsForReminder(reminder)[0];
+    if (!slot || !reminder.onceDate || muted(reminder, slot.hhmm, quiet)) return null;
+    const daysAhead = diffDays(today, reminder.onceDate);
+    const minutesUntil = daysAhead * 1440 + slot.minuteOfDay - nowMin;
+    if (!(minutesUntil > 0)) return null;
+    return { hhmm: slot.hhmm, daysAhead, minutesUntil, isTomorrow: daysAhead === 1 };
+  }
   const fixed = reminder.scheduleType !== "prayer" ? getDailySlotsForReminder(reminder) : null;
   for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
     if (reminder.daysOfWeek.length && !reminder.daysOfWeek.includes((weekday + daysAhead) % 7)) continue;
@@ -225,7 +233,7 @@ export function getDueReminders(
         continue;
       }
     }
-    if (r.daysOfWeek.length && !r.daysOfWeek.includes(dow)) continue;
+    if (r.scheduleType === "once" ? r.onceDate !== dateKey : r.daysOfWeek.length && !r.daysOfWeek.includes(dow)) continue;
     const slots = getDailySlotsForReminder(r, prayerTimes);
     const hit = slots.find((s) => s.minuteOfDay === nowMin);
     if (!hit) continue;

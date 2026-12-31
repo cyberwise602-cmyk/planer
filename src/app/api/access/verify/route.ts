@@ -12,7 +12,8 @@ const verifySchema = z.object({
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_code: "كود الدخول غير صحيح. تأكدي من الكود المرسل لكِ من الأدمن.",
-  revoked: "تم إيقاف هذا الكود من طرف الأدمن.",
+  revoked: "لم يعد هذا الكود صالحًا. اطلبي كودًا جديدًا من الإدارة.",
+  unavailable: "تعذّر التحقق من الكود حاليًا. حاولي مرة أخرى.",
   expired: "انتهت صلاحية هذا الكود. اطلبي كودًا جديدًا من الأدمن.",
   max_uses_reached: "تم استخدام هذا الكود بالفعل على الحد الأقصى من الأجهزة.",
 };
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
     await new Promise((resolve) => setTimeout(resolve, 400));
     return NextResponse.json(
       { ok: false, code: result.error, error: ERROR_MESSAGES[result.error] || "كود غير صالح" },
-      { status: 403 }
+      { status: result.error === "unavailable" ? 503 : 403 }
     );
   }
 
@@ -52,6 +53,6 @@ export async function POST(req: NextRequest) {
     label: result.label,
     mode: result.mode,
     deviceId: parsed.data.deviceId || "web",
-  });
+  }, result.expiresAt);
   return res;
 }

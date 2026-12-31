@@ -6,10 +6,12 @@ import { useApp } from "@/context/AppContext";
 import { BottomSheet, Button, PageHeader, Tabs } from "@/components/ui/Primitives";
 import { Sticker } from "@/components/ui/DiaryArt";
 import { formatMinutesUntilAr, getReminderSchedule, REMINDER_PRESETS, type NextOccurrence, type ReminderPreset } from "@/lib/domain/reminders";
-import { parseISODate, toISODate } from "@/lib/domain/dates";
+import { addDays, diffDays, parseISODate, toISODate } from "@/lib/domain/dates";
 import { getHijriDayInfo } from "@/lib/domain/hijri";
 import { uid } from "@/lib/utils";
 import type { SmartReminder } from "@/types/models";
+import { useTimeline } from "./useTimeline";
+import { Agenda } from "./Agenda";
 import { ReminderEditor, weekdays } from "./ReminderEditor";
 import { ReminderIcon, reminderKinds } from "./ReminderIcon";
 import { NotificationInbox, NotificationSettingsPanel, Switch, useDevicePermission } from "./NotificationCenter";
@@ -30,6 +32,7 @@ const weekly: Preset[] = [
 ];
 
 function describe(r: SmartReminder) {
+  if (r.scheduleType === "once") return `مرة واحدة · ${r.onceDate} · ${r.times?.[0]}`;
   const days = r.daysOfWeek.length === 7 || !r.daysOfWeek.length ? "يوميًا"
     : r.daysOfWeek.length <= 2 ? r.daysOfWeek.map(d => weekdays[d]).join(" و") : `${r.daysOfWeek.length} أيام`;
   const offset = r.prayerOffsetMinutes ?? 0;
@@ -40,6 +43,7 @@ function describe(r: SmartReminder) {
 }
 
 function dayLabel(next: NextOccurrence, today: string) {
+  if (next.daysAhead > 6) return addDays(today, next.daysAhead);
   if (!next.daysAhead) return "اليوم";
   if (next.isTomorrow) return "غدًا";
   return weekdays[(parseISODate(today).getDay() + next.daysAhead) % 7];
@@ -69,8 +73,14 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
   const hijri = useMemo(() => getHijriDayInfo(today, profile.hijriOffsetDays), [today, profile.hijriOffsetDays]);
   const schedule = useMemo(() => getReminderSchedule(data.reminders, now, profile, preferences.prayerSettings, settings),
     [data.reminders, now, profile, preferences.prayerSettings, settings]);
-  const upcoming = schedule[0];
-  const active = data.reminders.filter(r => r.enabled).length;
+  const timeline = useTimeline(7);
+  const first = timeline.find(m => m.at > now.getTime());
+  const upcoming = first ? {
+    reminder: first.reminder,
+    next: { hhmm: first.hhmm, label: first.slotLabel, minutesUntil: Math.ceil((first.at - now.getTime()) / 60000),
+      daysAhead: diffDays(today, first.date), isTomorrow: first.date === addDays(today, 1) },
+  } : schedule[0];
+  const active = schedule.filter(({ reminder, next }) => reminder.enabled && (reminder.scheduleType !== "once" || next)).length;
   const unread = data.notifications.filter(n => !n.readAt).length;
   const existing = (p: Preset) => data.reminders.find(r => r.kind === p.kind && r.title === p.title);
 
@@ -114,7 +124,7 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
       {tab === "reminders" && <div className="space-y-6">
         <section className="rounded-3xl overflow-hidden bg-surface border border-line">
           {upcoming?.next ? (
-            <button onClick={() => setEditor(upcoming.reminder)} className="w-full text-start flex items-center gap-3 p-4 sm:p-6 bg-surface-alt">
+            <button onClick={() => first && first.source !== "reminders" ? window.location.assign("/" + first.source) : setEditor(upcoming.reminder)} className="w-full text-start flex items-center gap-3 p-4 sm:p-6 bg-surface-alt">
               <ReminderIcon kind={upcoming.reminder.kind} className="hidden min-[365px]:grid size-14 bg-surface"/>
               <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1.5 text-xs text-primary font-bold"><BellRing size={14}/>التذكير القادم</span>
@@ -145,6 +155,8 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
           </button>
         </section>
 
+        <Agenda timeline={timeline} today={today} now={now} edit={setEditor}/>
+
         {schedule.length > 0 && <section>
           <div className="spread mb-2">
             <h2 className="font-editorial font-bold text-xl">جدول التذكيرات</h2>
@@ -160,11 +172,13 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
                     <p className="text-xs mt-1 text-muted truncate">{describe(r)}</p>
                     <p className="text-xs mt-1 inline-flex gap-1 items-center text-primary font-semibold">
                       {!r.soundEnabled && <VolumeX size={13} aria-label="صامت"/>}
-                      {!r.enabled ? "متوقّف" : next ? <>{dayLabel(next, today)} <bdi>{next.hhmm}</bdi> {next.label}</> : "راجعي التوقيت"}
+                      {!r.enabled ? "متوقّف" : next ? <>{dayLabel(next, today)} <bdi>{next.hhmm}</bdi> {next.label}</> : r.scheduleType === "once" ? "انتهى الموعد" : "راجعي التوقيت"}
                     </p>
                   </div>
                 </button>
-                <Switch label={r.title} on={r.enabled} change={() => toggle(r)}/>
+                {r.scheduleType === "once" && r.enabled && !next
+                  ? <button className="text-xs font-bold text-primary min-h-11" onClick={() => setEditor(r)}>تعديل الموعد</button>
+                  : <Switch label={r.title} on={r.enabled} change={() => toggle(r)}/>}
               </div>
             ))}
           </div>

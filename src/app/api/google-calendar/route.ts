@@ -1,3 +1,4 @@
+import { requireAccessSession } from "@/lib/server/access-session";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { addDays } from "@/lib/domain/dates";
@@ -13,6 +14,8 @@ const failed = () => NextResponse.json({ error: "calendar_unavailable" }, { stat
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   if (!id || !secret || !origin) return NextResponse.json({ configured: false });
+  const { response: denied } = await requireAccessSession();
+  if (denied) return denied;
   if (params.has("connect")) {
     const state = crypto.randomUUID();
     const query = new URLSearchParams({
@@ -96,6 +99,8 @@ export async function POST(req: NextRequest) {
     res.cookies.set("gcal_access", "", { ...cookies, maxAge: 0 });
     return res;
   }
+  const { response: denied } = await requireAccessSession();
+  if (denied) return denied;
   try {
     if (op.action === "pull") {
       const q = new URLSearchParams({

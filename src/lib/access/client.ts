@@ -57,10 +57,10 @@ export function clearCachedActiveUser(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
-    window.dispatchEvent(new CustomEvent(ACTIVE_USER_CHANGE_EVENT, { detail: null }));
   } catch {
-    // ignore
+    // Still lock the current window when storage is unavailable.
   }
+  window.dispatchEvent(new CustomEvent(ACTIVE_USER_CHANGE_EVENT, { detail: null }));
 }
 
 export function getOrCreateDeviceId(): string {

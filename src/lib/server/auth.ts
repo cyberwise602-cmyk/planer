@@ -78,9 +78,10 @@ export function createAdminSessionToken(): string {
   return signPayload({ role: "admin", iat: now, exp: now + ADMIN_SESSION_TTL_MS } satisfies AdminSession);
 }
 
-export function createAccessSessionToken(data: Omit<AccessSession, "iat" | "exp">): string {
+export function createAccessSessionToken(data: Omit<AccessSession, "iat" | "exp">, expiresAt?: string | null): string {
   const now = Date.now();
-  return signPayload({ ...data, iat: now, exp: now + ACCESS_SESSION_TTL_MS } satisfies AccessSession);
+  const exp = Math.min(now + ACCESS_SESSION_TTL_MS, expiresAt ? Date.parse(expiresAt) : Infinity);
+  return signPayload({ ...data, iat: now, exp } satisfies AccessSession);
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
@@ -119,8 +120,8 @@ export function clearAdminSessionCookie(res: NextResponse) {
   });
 }
 
-export function setAccessSessionCookie(res: NextResponse, session: Omit<AccessSession, "iat" | "exp">) {
-  res.cookies.set(ACCESS_COOKIE_NAME, createAccessSessionToken(session), {
+export function setAccessSessionCookie(res: NextResponse, session: Omit<AccessSession, "iat" | "exp">, expiresAt?: string | null) {
+  res.cookies.set(ACCESS_COOKIE_NAME, createAccessSessionToken(session, expiresAt), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

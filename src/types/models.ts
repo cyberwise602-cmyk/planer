@@ -108,6 +108,10 @@ export interface NotificationSettings {
   enabled: boolean;
   quietEnabled?: boolean;
   snoozeMinutes?: number;
+  taskLeadMinutes?: number;
+  eventLeadMinutes?: number;
+  hidePreview?: boolean;
+  catchUp?: boolean;
   quietStart: string;
   quietEnd: string;
   categories: {
@@ -835,6 +839,8 @@ export interface Review extends BaseEntity {
 }
 
 export interface AppNotification extends BaseEntity {
+  reminderId?: string;
+  missed?: boolean;
   category: string;
   title: string;
   body: string;
@@ -853,7 +859,7 @@ export type ReminderKind =
   | "sleep"
   | "custom";
 
-export type ReminderScheduleType = "interval" | "fixed_times" | "prayer";
+export type ReminderScheduleType = "once" | "interval" | "fixed_times" | "prayer";
 
 export interface SmartReminder extends BaseEntity {
   kind: ReminderKind;
@@ -861,6 +867,7 @@ export interface SmartReminder extends BaseEntity {
   message: string;
   enabled: boolean;
   scheduleType: ReminderScheduleType;
+  onceDate?: string; // date in the profile time zone
   /** Used when scheduleType === "interval" */
   intervalMinutes?: number;
   activeStart?: string; // HH:mm

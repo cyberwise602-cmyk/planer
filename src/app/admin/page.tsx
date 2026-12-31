@@ -77,7 +77,7 @@ function loadLocalHistory(): AccessCodeItem[] {
 function saveLocalHistory(items: AccessCodeItem[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(items.slice(0, 200)));
+    window.localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(items));
   } catch {
     // ignore
   }
@@ -107,6 +107,7 @@ export default function AdminPage() {
   const [mode, setMode] = useState<"supabase" | "stateless">("stateless");
   const [codes, setCodes] = useState<AccessCodeItem[]>([]);
   const [loadingCodes, setLoadingCodes] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [modeWarning, setModeWarning] = useState("");
   const [health, setHealth] = useState<{ integrations?: Record<string, boolean> } | null>(null);
 
@@ -136,11 +137,12 @@ export default function AdminPage() {
       setMode(json.mode || "stateless");
       setModeWarning(json.error || "");
       if (json.mode === "supabase") {
-        setCodes(Array.isArray(json.codes) ? json.codes : []);
+        setCodes([...(Array.isArray(json.codes) ? json.codes : []), ...loadLocalHistory()]);
       } else {
         setCodes(loadLocalHistory());
       }
     } catch {
+      setModeWarning("تعذّر تحميل الأكواد من الخادم.");
       setCodes(loadLocalHistory());
     } finally {
       setLoadingCodes(false);
@@ -308,17 +310,26 @@ export default function AdminPage() {
   }
 
   async function handleDelete(item: AccessCodeItem) {
-    if (item.mode === "supabase") {
+    setDeleteError("");
+    try {
       const res = await fetch(`/api/admin/codes/${encodeURIComponent(item.id)}`, {
         method: "DELETE",
       });
-      if (res.ok) {
-        setCodes((prev) => prev.filter((c) => c.id !== item.id));
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return;
       }
-    } else {
-      const next = codes.filter((c) => c.id !== item.id);
-      saveLocalHistory(next);
-      setCodes(next);
+      if (!res.ok) {
+        setDeleteError("تعذّر إلغاء الكود على الخادم. تحقّق من إعدادات التخزين وأعد المحاولة.");
+        return;
+      }
+      if (item.mode === "stateless") {
+        saveLocalHistory(loadLocalHistory().filter((c) => c.id !== item.id));
+      }
+      setCodes((prev) => prev.filter((c) => c.id !== item.id));
+      setLatestCode((prev) => prev?.id === item.id ? null : prev);
+    } catch {
+      setDeleteError("لم يتأكد حذف الكود. تحقّق من الاتصال وأعد المحاولة.");
     }
   }
 
@@ -480,18 +491,19 @@ export default function AdminPage() {
           <div>
             {mode === "supabase" ? (
               <>
-                <strong>الوضع المتصل بقاعدة البيانات (Supabase):</strong> جميع الأكواد محفوظة مركزيًا،
-                ويمكنك إيقاف أو حذف أي كود فورًا وتقييد عدد الأجهزة المسموح بها لكل كود.
+                تُحفظ الأكواد الجديدة في Supabase. يمكنك إيقافها مؤقتًا أو حذفها نهائيًا.
+                تظهر أيضًا أكواد <code>M27</code> القديمة المحفوظة في هذا المتصفح.
               </>
             ) : (
               <>
-                <strong>الوضع الموقّع بدون قاعدة بيانات (Stateless HMAC):</strong> الأكواد المولّدة هنا
-                (<code>M27-...</code>) موقّعة تشفيريًا وتعمل فورًا على Vercel وفي أي هاتف، وكل كود يفصل بيانات
-                المستخدمة تلقائيًا. سجلّ الأكواد أدناه يُحفظ في متصفح الأدمن فقط. لإيقاف الأكواد عن بُعد أو
-                تقييد عدد الأجهزة، أضف متغيرات Supabase ونفّذ ملف الترحيل <code>0004_access_codes.sql</code>.
-                {modeWarning && <span className="block mt-1 opacity-80">ملاحظة تقنية: {modeWarning}</span>}
+                يُحفظ سجل أكواد <code>M27</code> في هذا المتصفح، ويحفظ الخادم عمليات الإلغاء.
+                يتطلب ذلك تخزينًا دائمًا على الخادم أو إعداد Supabase على Vercel.
               </>
             )}
+            <span className="block mt-1">
+              حذف الكود يُنهي جلسات الأجهزة التي تستخدمه عند الفحص التالي خلال ١٥ ثانية من الاستخدام أو عند العودة للتطبيق، ويتطلب الدخول كودًا جديدًا.
+            </span>
+            {modeWarning && <span role="alert" className="block mt-1 text-rose-700">{modeWarning}</span>}
           </div>
         </section>
 
@@ -584,6 +596,7 @@ export default function AdminPage() {
             </h2>
           </div>
 
+          {deleteError && <p role="alert" className="text-xs text-rose-700">{deleteError}</p>}
           {codes.length === 0 ? (
             <p className="text-xs text-[#80606A] py-4 text-center">
               لم يتم إنشاء أي أكواد بعد. أنشئ أول كود بالأعلى.
@@ -652,7 +665,7 @@ export default function AdminPage() {
                         type="button"
                         onClick={() => handleDelete(item)}
                         className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white p-1.5 text-rose-700 hover:bg-rose-50"
-                        title={item.mode === "supabase" ? "حذف الكود نهائيًا" : "إزالة من السجل المحلي"}
+                        title="حذف الكود نهائيًا وتسجيل الخروج من جميع الأجهزة المرتبطة به"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -25,6 +25,7 @@ import { averageGoalProgress } from "@/lib/domain/goals";
 import { calculateHabitStats } from "@/lib/domain/habits";
 import { calculatePrayerTimes, getNextPrayerInfo } from "@/lib/domain/prayer";
 import { getCountdownStatus } from "@/lib/domain/holidays2027";
+import { useTimeline } from "@/components/reminders/useTimeline";
 import { formatMinutesUntilAr, getReminderSchedule } from "@/lib/domain/reminders";
 import { uid } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export default function DashboardPage() {
     notify,
   } = useApp();
 
+  const timeline = useTimeline(7);
   const [expandedMoods, setExpandedMoods] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [inlineTask, setInlineTask] = useState("");
@@ -498,7 +500,10 @@ export default function DashboardPage() {
       </div>
       {(() => {
         const nowDate = new Date();
-        const [nextRem] = getReminderSchedule(data.reminders, nowDate, profile, preferences.prayerSettings, preferences.notificationSettings);
+        const first = timeline.find(m => m.at > nowDate.getTime());
+        const nextRem = first ? { reminder: first.reminder, next: {
+          hhmm: first.hhmm, minutesUntil: Math.ceil((first.at - nowDate.getTime()) / 60000),
+        } } : getReminderSchedule(data.reminders, nowDate, profile, preferences.prayerSettings, preferences.notificationSettings)[0];
         return (
           <Link
             href="/reminders"
