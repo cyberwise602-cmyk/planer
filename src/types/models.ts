@@ -107,6 +107,9 @@ export interface PrayerSettings {
 export interface NotificationSettings {
   enabled: boolean;
   quietEnabled?: boolean;
+  adhanEnabledAt?: string;
+  waterEnabledAt?: string;
+  waterSnooze?: { from: string; until: string };
   snoozeMinutes?: number;
   taskLeadMinutes?: number;
   eventLeadMinutes?: number;

@@ -3,6 +3,8 @@ import { clockFor, pendingEntries, reminderTimeline } from "@/lib/domain/reminde
 import { getNextReminderOccurrence } from "@/lib/domain/reminders";
 import { taskFor } from "@/lib/domain/planner";
 import { devicePreview, makeAlert } from "@/components/reminders/alerts";
+import { WILAYAS } from "@/lib/domain/wilayas";
+import { calculatePrayerTimes } from "@/lib/domain/prayer";
 import type { CalendarEvent, NotificationSettings, PrayerSettings, SmartReminder } from "@/types/models";
 
 const profile = { latitude: 36.75, longitude: 3.05, timezone: "Africa/Algiers" };
@@ -63,5 +65,71 @@ describe("unified reminder agenda", () => {
     const alert = makeAlert("me", "custom", once.title, once.message);
     expect(devicePreview(alert, true)).toMatchObject({ title: "MY 2027", linkPath: "/notifications" });
     expect(alert.body).toBe("خاص");
+  });
+});
+
+describe("automatic adhan and water alerts", () => {
+  const from = Date.parse("2027-01-15T00:00:00+01:00");
+  const through = from + 86400000 - 1;
+  const both = { ...settings, categories: { ...settings.categories, prayers: true, water: true } };
+  const cup = {
+    id: "drink", userId: "me", entryDate: "2027-01-15", amountMl: 250, dailyTargetMl: 2000,
+    createdAt: "2027-01-15T11:00:00+01:00", updatedAt: "",
+  };
+  const plan = (waterEntries: typeof cup[] = [], notificationSettings = both, reminders: SmartReminder[] = [],
+    waterTargetMl = 2000, waterServingMl = 250) =>
+    reminderTimeline({ reminders, tasks: [], calendarEvents: [], waterEntries }, profile,
+      { prayerSettings, notificationSettings, waterTargetMl, waterServingMl }, from, through);
+  const water = (entries: ReturnType<typeof plan>) => entries.filter(m => m.source === "water");
+
+  it("uses the five local prayer times, including Fajr in quiet hours, without duplicating manual alerts", () => {
+    const manual: SmartReminder = { ...once, kind: "prayer", scheduleType: "prayer", daysOfWeek: [] };
+    const entries = plan([], both, [manual]).filter(m => m.reminder.kind === "prayer");
+    expect(entries.map(m => m.reminder.title)).toEqual(["أذان الفجر", "أذان الظهر", "أذان العصر", "أذان المغرب", "أذان العشاء"]);
+    expect(entries.every(m => m.source === "adhan" && m.reminder.soundEnabled)).toBe(true);
+    expect(entries[0].hhmm < "07:00").toBe(true);
+    expect(plan([], settings)).toEqual([]);
+    expect(plan([], { ...both, adhanEnabledAt: new Date(entries[1].at + 1).toISOString() })
+      .filter(m => m.source === "adhan")).toHaveLength(3);
+  });
+
+  it("matches all displayed times across wilayas and leaves the early reminder independent", () => {
+    const firstTimes = new Set<number>();
+    for (const city of WILAYAS) {
+      const location = { latitude: city.lat, longitude: city.lon, timezone: city.timezone };
+      const times = calculatePrayerTimes("2027-01-15", city.lat, city.lon, city.timezone, prayerSettings);
+      const alerts = reminderTimeline({ reminders: [], tasks: [], calendarEvents: [] }, location,
+        { prayerSettings, notificationSettings: both }, from, through).filter(m => m.source === "adhan");
+      expect(alerts.map(m => m.hhmm)).toEqual([times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha]);
+      firstTimes.add(alerts[0].at);
+    }
+    expect(firstTimes.size).toBeGreaterThan(1);
+    const early: SmartReminder = { ...once, kind: "prayer", scheduleType: "prayer", daysOfWeek: [], prayerOffsetMinutes: -10 };
+    const entries = plan([], both, [early]).filter(m => m.reminder.kind === "prayer");
+    expect(entries).toHaveLength(10);
+    expect(entries[1].at - entries[0].at).toBe(600000);
+  });
+
+  it("reschedules from the last cup, respects portions, quiet hours and stops at the target", () => {
+    expect(water(plan())).toHaveLength(8);
+    expect(water(plan([], both, [], 1000, 500))).toHaveLength(2);
+    const after = water(plan([cup]));
+    expect(after[0].at).toBeGreaterThanOrEqual(Date.parse(cup.createdAt) + 3600000);
+    expect(after.at(-1)!.hhmm <= "21:30").toBe(true);
+    expect(water(plan([{ ...cup, amountMl: 2000 }]))).toEqual([]);
+    const quiet = water(plan([], { ...both, quietStart: "09:00", quietEnd: "15:00" }));
+    expect(quiet.every(m => m.hhmm < "09:00" || m.hhmm >= "15:00")).toBe(true);
+    expect(pendingEntries(after, after[0].at + 60000, from, true, new Set())).toEqual([]);
+    const tomorrow = reminderTimeline({ reminders: [], tasks: [], calendarEvents: [], waterEntries: [{ ...cup, amountMl: 2000 }] },
+      profile, { notificationSettings: both, prayerSettings }, through + 1, through + 86400000);
+    expect(water(tomorrow)[0].hhmm).toBe("08:30");
+  });
+
+  it("does not let a snooze survive another drink, disabling water, or a completed goal", () => {
+    const snoozed = { ...both, waterSnooze: { from: "2027-01-15T10:55:00+01:00", until: "2027-01-15T11:05:00+01:00" } };
+    expect(water(plan([], snoozed))[0].hhmm).toBe("11:05");
+    expect(water(plan([cup], snoozed))[0].hhmm).toBe("12:30");
+    expect(water(plan([cup], snoozed, [], 250))).toEqual([]);
+    expect(water(plan([], { ...snoozed, categories: settings.categories }))).toEqual([]);
   });
 });

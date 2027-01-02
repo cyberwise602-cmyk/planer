@@ -4,6 +4,12 @@ interface Window {
     saveFile(filename: string, type: string, base64: string): void;
     printPage(): void;
     updateDiary(json:string):void;
+    checkAlerts():void;
+    testWater(hidden:boolean):void;
+    adhanPlaying():boolean;
+    stopAdhan():void;
+    exactAllowed():boolean;
+    alertSettings(exact:boolean):void;
     enableAlerts():void;
     alertsAllowed():boolean;
   };

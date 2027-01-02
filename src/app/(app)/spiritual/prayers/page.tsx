@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BellRing, Check, Clock, MapPin, Sparkles, Sunrise } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { Field, Input, SectionHeader, Select } from "@/components/ui/Primitives";
+import { AutomaticAlert } from "@/components/reminders/AutomaticAlert";
+import { Card, Field, Input, SectionHeader, Select } from "@/components/ui/Primitives";
 import { StoryIllustration } from "@/components/ui/StoryIllustration";
 import { CITIES, calculatePrayerTimes, getNextPrayerInfo } from "@/lib/domain/prayer";
 import { toISODate } from "@/lib/domain/dates";
@@ -25,8 +26,9 @@ const PRAYERS: { key: PrayerKey; label: string; isFard: boolean; fardKey?: "fajr
 
 export default function PrayersPage() {
   const { profile, preferences, data, updateProfile, updatePreferences, upsertItem, notify } = useApp();
-  const [date, setDate] = useState(toISODate(new Date(), profile.timezone));
+  const [selectedDate, setDate] = useState("");
   const [now, setNow] = useState(() => new Date());
+  const date = selectedDate || toISODate(now, profile.timezone);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
@@ -46,16 +48,15 @@ export default function PrayersPage() {
     return getNextPrayerInfo(times, now, profile.timezone);
   }, [times, now, profile.timezone]);
 
-  const prayerReminderOn = useMemo(
-    () => data.reminders.some((r) => r.kind === "prayer" && r.enabled),
-    [data.reminders]
-  );
+  const earlyReminder = data.reminders.find(r => r.kind === "prayer" && r.scheduleType === "prayer"
+    && r.prayerOffsetMinutes === -10 && r.title === "مُذكّر مواقيت الصلاة");
+  const prayerReminderOn = earlyReminder?.enabled;
 
   async function toggleQuickPrayerReminder() {
-    const existing = data.reminders.find((r) => r.kind === "prayer");
+    const existing = earlyReminder;
     if (existing) {
       await upsertItem("reminders", { ...existing, enabled: !existing.enabled });
-      notify(existing.enabled ? "تم إيقاف مُذكّر الأذان مؤقتًا." : "تم تفعيل مُذكّر الأذان (قبل 10 دقائق).");
+      notify(existing.enabled ? "تم إيقاف التذكير المبكر." : "تم تفعيل التذكير المبكر.");
       return;
     }
     const nowIso = new Date().toISOString();
@@ -92,7 +93,7 @@ export default function PrayersPage() {
     });
   }
 
-  const cityLabel = profile.city === "Algiers" ? "الجزائر العاصمة" : profile.city;
+  const cityLabel = CITIES.find(c => c.nameEn === profile.city)?.nameAr ?? profile.city;
 
   return (
     <div className="space-y-5 pb-8">
@@ -188,11 +189,85 @@ export default function PrayersPage() {
               }`}
             >
               <BellRing className="h-3.5 w-3.5" />
-              <span>{prayerReminderOn ? "مُذكّر الأذان مفعّل ✓" : "فعّل مُذكّر الأذان"}</span>
+              <span>{prayerReminderOn ? "قبل الصلاة بـ 10 د ✓" : "تذكير قبلها بـ 10 د"}</span>
             </button>
           </div>
         </section>
       ) : null}
+
+      <Card className="space-y-3">
+        <AutomaticAlert kind="prayers" />
+        <div className="flex items-center justify-between">
+          <SectionHeader title="موقع الأذان" withDot />
+          {typeof window !== "undefined" && !window.My2027Android && <button
+            type="button"
+            onClick={() => {
+              navigator.geolocation?.getCurrentPosition(
+                (pos) => {
+                  updateProfile({
+                    latitude: Number(pos.coords.latitude.toFixed(4)),
+                    longitude: Number(pos.coords.longitude.toFixed(4)),
+                    city: "موقعي الحالي",
+                  });
+                  notify("تم تحديث الإحداثيات.");
+                },
+                () => notify("لم يُمنح إذن الموقع.", "warning")
+              );
+            }}
+            className="text-[11px] font-semibold text-primary inline-flex items-center gap-1 cursor-pointer"
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            تحديد موقعي
+          </button>}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="الولاية أو المدينة">
+            <Select
+              value={cityLabel}
+              onChange={(e) => {
+                const c = CITIES.find((x) => x.nameAr === e.target.value);
+                if (c)
+                  updateProfile({
+                    city: c.nameAr,
+                    country: c.country,
+                    latitude: c.lat,
+                    longitude: c.lon,
+                    timezone: c.timezone,
+                  });
+              }}
+            >
+              {!CITIES.some(c => c.nameAr === cityLabel) && <option value={cityLabel}>{cityLabel}</option>}
+              {["DZ", "other"].map(group => (
+                <optgroup key={group} label={group === "DZ" ? "ولايات الجزائر" : "مدن أخرى"}>
+                  {CITIES.filter(c => (c.country === "DZ") === (group === "DZ")).map(c => (
+                    <option key={c.nameEn} value={c.nameAr}>{c.nameAr}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </Field>
+          <Field label="طريقة الحساب">
+            <Select
+              value={preferences.prayerSettings.method}
+              onChange={(e) =>
+                updatePreferences({
+                  prayerSettings: {
+                    ...preferences.prayerSettings,
+                    method: e.target.value as typeof preferences.prayerSettings.method,
+                  },
+                })
+              }
+            >
+              <option value="MuslimWorldLeague">الرابطة العالمية</option>
+              <option value="Egyptian">الهيئة المصرية</option>
+              <option value="UmmAlQura">أم القرى</option>
+              <option value="Morocco">المغرب</option>
+              <option value="Tunisia">تونس</option>
+            </Select>
+          </Field>
+        </div>
+        <p className="text-xs text-muted leading-5">تُحسب المواقيت حسب مركز الولاية وقد تختلف قليلًا في بلديتكِ. يُحدّث الاختيار موقع المفكّرة وتوقيتها.</p>
+      </Card>
 
       {/* Direct shortcut to After-Prayer Adhkar */}
       <Link
@@ -254,74 +329,7 @@ export default function PrayersPage() {
         </div>
       </section>
 
-      <section className="space-y-3 pt-1">
-        <div className="flex items-center justify-between">
-          <SectionHeader title="المدينة وطريقة الحساب" withDot />
-          <button
-            type="button"
-            onClick={() => {
-              navigator.geolocation?.getCurrentPosition(
-                (pos) => {
-                  updateProfile({
-                    latitude: Number(pos.coords.latitude.toFixed(4)),
-                    longitude: Number(pos.coords.longitude.toFixed(4)),
-                    city: "موقعي الحالي",
-                  });
-                  notify("تم تحديث الإحداثيات.");
-                },
-                () => notify("لم يُمنح إذن الموقع.", "warning")
-              );
-            }}
-            className="text-[11px] font-semibold text-primary inline-flex items-center gap-1 cursor-pointer"
-          >
-            <MapPin className="h-3.5 w-3.5" />
-            تحديد موقعي
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="المدينة">
-            <Select
-              value={cityLabel}
-              onChange={(e) => {
-                const c = CITIES.find((x) => x.nameAr === e.target.value);
-                if (c)
-                  updateProfile({
-                    city: c.nameAr,
-                    country: c.country,
-                    latitude: c.lat,
-                    longitude: c.lon,
-                    timezone: c.timezone,
-                  });
-              }}
-            >
-              {CITIES.map((c) => (
-                <option key={c.nameEn} value={c.nameAr}>
-                  {c.nameAr}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="الطريقة">
-            <Select
-              value={preferences.prayerSettings.method}
-              onChange={(e) =>
-                updatePreferences({
-                  prayerSettings: {
-                    ...preferences.prayerSettings,
-                    method: e.target.value as typeof preferences.prayerSettings.method,
-                  },
-                })
-              }
-            >
-              <option value="MuslimWorldLeague">الرابطة العالمية</option>
-              <option value="Egyptian">الهيئة المصرية</option>
-              <option value="UmmAlQura">أم القرى</option>
-              <option value="Morocco">المغرب</option>
-              <option value="Tunisia">تونس</option>
-            </Select>
-          </Field>
-        </div>
-      </section>
+
     </div>
   );
 }

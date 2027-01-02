@@ -20,5 +20,5 @@ export function useTimeline(days: number) {
   return useMemo(() => {
     const now = Date.now();
     return reminderTimeline(data, profile, preferences, now - 86400000, now + days * 86400000);
-  }, [day, days, data.tasks, data.calendarEvents, data.reminders, profile, preferences.notificationSettings, preferences.prayerSettings]);
+  }, [day, days, data.tasks, data.calendarEvents, data.reminders, data.waterEntries, profile, preferences.waterTargetMl, preferences.waterServingMl, preferences.notificationSettings, preferences.prayerSettings]);
 }

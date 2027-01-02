@@ -2,22 +2,43 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Clock, X } from "lucide-react";
+import { Clock, VolumeX, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useBackgroundSchedule } from "@/components/reminders/background";
+import { useDeviceDiary } from "./DeviceDiary";
 import { useTimeline } from "@/components/reminders/useTimeline";
 import { toISODate } from "@/lib/domain/dates";
 import { pendingEntries, type TimelineEntry } from "@/lib/domain/reminder-timeline";
 import { getLocalHHMM, isWithinQuietHours } from "@/lib/domain/reminders";
 import { uid } from "@/lib/utils";
-import { devicePreview, makeAlert, playGentleChime, showDeviceAlert } from "@/components/reminders/alerts";
+import { devicePreview, makeAlert, playAdhan, playGentleChime, showDeviceAlert, stopAdhan } from "@/components/reminders/alerts";
 import { ReminderIcon } from "@/components/reminders/ReminderIcon";
 
 export function ReminderEngine() {
-  const { hydrated, profile, preferences, data, upsertItem, replaceCollection, notify, activeAccessUser } = useApp();
+  const { hydrated, profile, preferences, data, updatePreferences, upsertItem, replaceCollection, notify, activeAccessUser } = useApp();
   const [pending, setPending] = useState<TimelineEntry[]>([]);
   const timeline = useTimeline(14);
+  useDeviceDiary(timeline);
   const settings = preferences.notificationSettings;
+  const [nativePlaying, setNativePlaying] = useState(false);
+  useEffect(() => {
+    const bridge = window.My2027Android;
+    const refresh = () => setNativePlaying(!!bridge?.adhanPlaying());
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = nativePlaying ? setInterval(refresh, 1000) : undefined;
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      clearInterval(timer);
+    };
+  }, [nativePlaying]);
+  useEffect(() => () => stopAdhan(true), []);
+  useEffect(() => {
+    setPending(items => items.filter(item => (item.source !== "water" && item.source !== "adhan") ||
+      timeline.some(slot => slot.id === item.id)));
+  }, [timeline]);
   const background = useBackgroundSchedule(timeline, settings.enabled);
   const snoozeMinutes = settings.snoozeMinutes ?? 10;
   const cursorKey = "my2027_checked_" + activeAccessUser?.userId;
@@ -44,7 +65,7 @@ export function ReminderEngine() {
         const title = m.slotLabel ? `${r.title} — ${m.slotLabel}` : r.title;
         const stamp = new Date(m.at).toISOString();
         return {
-          ...makeAlert(profile.id, m.source === "reminders" ? r.kind : m.source, title, r.message, r.linkPath),
+          ...makeAlert(profile.id, m.source === "reminders" || m.source === "adhan" ? r.kind : m.source, title, r.message, r.linkPath),
           id: m.id, scheduledFor: stamp, createdAt: stamp, missed: now - m.at >= 60000,
           reminderId: m.source === "reminders" ? r.id : undefined,
         };
@@ -53,26 +74,43 @@ export function ReminderEngine() {
         .catch(() => notify("تعذّر حفظ التذكير في سجل الإشعارات.", "warning"));
       if (matches.length > fresh.length) notify(`أُضيفت التذكيرات الفائتة إلى الإشعارات (${matches.length - fresh.length}).`, "info");
       if (!fresh.length) return;
-      setPending(prev => [...prev, ...fresh]);
+      const call = fresh.find(m => m.source === "adhan");
+      setPending(prev => call ? [call, ...prev.filter(m => m.source !== "adhan"), ...fresh.filter(m => m !== call)]
+        : [...prev, ...fresh]);
       const foreground = document.visibilityState === "visible";
-      if (foreground && fresh.some(m => m.reminder.soundEnabled)) playGentleChime();
-      if (background) return;
+      const bridge = window.My2027Android;
+      const native = bridge?.alertsAllowed();
+      if (call) stopAdhan(true);
+      if (native && (call || fresh.some(m => m.source === "water"))) bridge?.checkAlerts();
+      if (call && !native && (foreground || !bridge)) {
+        void playAdhan().catch(() => notify("تعذّر تشغيل الأذان. اسمحي بتشغيل الصوت في المتصفح.", "warning"));
+      } else if (!call && foreground && fresh.some(m => m.reminder.soundEnabled && !(native && m.source === "water"))) {
+        playGentleChime();
+      }
+      if (background || bridge) return;
       for (const m of fresh) {
         const alert = alerts.find(n => n.id === m.id)!;
-        void showDeviceAlert(devicePreview(alert, settings.hidePreview), settings.enabled, !foreground && m.reminder.soundEnabled);
+        void showDeviceAlert(devicePreview(alert, settings.hidePreview), settings.enabled, !foreground && !call && m.reminder.soundEnabled);
       }
     }
     checkDue();
+    const next = timeline.find(m => m.at > Date.now());
+    const wake = next && setTimeout(checkDue, Math.max(0, next.at - Date.now()));
     const timer = setInterval(checkDue, 10000);
     document.addEventListener("visibilitychange", checkDue);
     return () => {
       clearInterval(timer);
+      clearTimeout(wake);
       document.removeEventListener("visibilitychange", checkDue);
     };
   }, [hydrated, activeAccessUser, cursorKey, background, timeline, data.notifications, profile.id, settings, replaceCollection, notify]);
 
   const active = pending[0];
   function dismiss(read = false) {
+    if (active.source === "adhan") {
+      stopAdhan();
+      setNativePlaying(false);
+    }
     if (read) {
       const item = data.notifications.find(n => n.id === active.id);
       if (item && !item.readAt) void upsertItem("notifications", { ...item, readAt: new Date().toISOString() });
@@ -88,10 +126,14 @@ export function ReminderEngine() {
         notify("ينتهي وقت الغفوة ضمن ساعات الهدوء. اختاري مدة أخرى من الإعدادات.", "warning");
         return;
       }
-      const record = active.source === "reminders" ? reminder : {
-        ...reminder, id: uid(), onceDate: toISODate(date, profile.timezone), times: [time],
-      };
-      void upsertItem("reminders", { ...record, snoozedUntil: date.toISOString() });
+      if (active.source === "water") {
+        void updatePreferences({ notificationSettings: { ...settings, waterSnooze: { from: new Date().toISOString(), until: date.toISOString() } } });
+      } else {
+        const record = active.source === "reminders" ? reminder : {
+          ...reminder, id: uid(), onceDate: toISODate(date, profile.timezone), times: [time],
+        };
+        void upsertItem("reminders", { ...record, snoozedUntil: date.toISOString() });
+      }
       notify(`تم تأجيل التذكير ${snoozeMinutes} د.`);
     }
     dismiss(true);
@@ -108,6 +150,10 @@ export function ReminderEngine() {
     notify(`بالعافية! تم تسجيل ${preferences.waterServingMl} مل ماء.`);
   }
 
+  if (nativePlaying && active?.source !== "adhan") {
+    return <button type="button" className="fixed top-4 inset-x-0 mx-auto z-50 w-fit min-h-12 px-5 rounded-full bg-primary text-primary-text"
+      onClick={() => { stopAdhan(); setNativePlaying(false); }}>إيقاف الأذان</button>;
+  }
   return active ? (
         <div key={active.id}
           className="fixed top-[calc(env(safe-area-inset-top)+10px)] inset-x-0 mx-auto z-50 w-full max-w-[440px] px-3 no-print animate-bloom" role="alert">
@@ -130,9 +176,13 @@ export function ReminderEngine() {
                 <Link href={active.reminder.linkPath || "/reminders"} onClick={() => dismiss(true)}
                   className="min-h-11 grid place-items-center rounded-2xl bg-primary text-primary-text">فتح الآن</Link>
               )}
-              <button type="button" onClick={snooze} className="min-h-11 flex items-center justify-center gap-1 rounded-2xl bg-surface-alt">
+              {active.source === "adhan" ? (
+                <button type="button" onClick={() => dismiss(true)} className="min-h-11 flex items-center justify-center gap-1 rounded-2xl bg-surface-alt">
+                  <VolumeX size={16}/> إيقاف الأذان
+                </button>
+              ) : <button type="button" onClick={snooze} className="min-h-11 flex items-center justify-center gap-1 rounded-2xl bg-surface-alt">
                 <Clock size={15} />غفوة {snoozeMinutes} د
-              </button>
+              </button>}
             </div>
           </div>
         </div>

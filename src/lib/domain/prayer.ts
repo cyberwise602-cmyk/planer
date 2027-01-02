@@ -1,3 +1,4 @@
+import { WILAYAS } from "./wilayas";
 import {
   CalculationMethod,
   Coordinates,
@@ -17,17 +18,7 @@ export interface CityPreset {
 }
 
 export const CITIES: CityPreset[] = [
-  { nameAr: "الجزائر العاصمة", nameEn: "Algiers", country: "DZ", lat: 36.7538, lon: 3.0588, timezone: "Africa/Algiers" },
-  { nameAr: "وهران", nameEn: "Oran", country: "DZ", lat: 35.6971, lon: -0.6308, timezone: "Africa/Algiers" },
-  { nameAr: "قسنطينة", nameEn: "Constantine", country: "DZ", lat: 36.365, lon: 6.6147, timezone: "Africa/Algiers" },
-  { nameAr: "عنابة", nameEn: "Annaba", country: "DZ", lat: 36.9, lon: 7.7667, timezone: "Africa/Algiers" },
-  { nameAr: "سطيف", nameEn: "Setif", country: "DZ", lat: 36.1898, lon: 5.4108, timezone: "Africa/Algiers" },
-  { nameAr: "باتنة", nameEn: "Batna", country: "DZ", lat: 35.5559, lon: 6.1741, timezone: "Africa/Algiers" },
-  { nameAr: "تلمسان", nameEn: "Tlemcen", country: "DZ", lat: 34.8783, lon: -1.315, timezone: "Africa/Algiers" },
-  { nameAr: "بجاية", nameEn: "Bejaia", country: "DZ", lat: 36.7509, lon: 5.0567, timezone: "Africa/Algiers" },
-  { nameAr: "غرداية", nameEn: "Ghardaia", country: "DZ", lat: 32.4909, lon: 3.6735, timezone: "Africa/Algiers" },
-  { nameAr: "ورقلة", nameEn: "Ouargla", country: "DZ", lat: 31.9493, lon: 5.325, timezone: "Africa/Algiers" },
-  { nameAr: "تمنراست", nameEn: "Tamanrasset", country: "DZ", lat: 22.785, lon: 5.5228, timezone: "Africa/Algiers" },
+  ...WILAYAS,
   { nameAr: "تونس", nameEn: "Tunis", country: "TN", lat: 36.8065, lon: 10.1815, timezone: "Africa/Tunis" },
   { nameAr: "الرباط", nameEn: "Rabat", country: "MA", lat: 34.0209, lon: -6.8416, timezone: "Africa/Casablanca" },
   { nameAr: "الدار البيضاء", nameEn: "Casablanca", country: "MA", lat: 33.5731, lon: -7.5898, timezone: "Africa/Casablanca" },

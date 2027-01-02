@@ -74,3 +74,32 @@ export async function showDeviceAlert(alert: AppNotification, enabled: boolean, 
 export function devicePreview(alert: AppNotification, hide?: boolean) {
   return hide ? { ...alert, title: "MY 2027", body: "لديكِ تذكير جديد.", linkPath: "/notifications" } : alert;
 }
+
+// Preview and scheduled playback share one player. A scheduled call takes priority.
+let player: HTMLAudioElement | undefined;
+let previewing = false;
+
+export function stopAdhan(previewOnly = false) {
+  if (previewOnly && !previewing) return;
+  if (!previewOnly) window.My2027Android?.stopAdhan();
+  player?.pause();
+  player = undefined;
+  previewing = false;
+}
+
+export async function playAdhan(preview = false) {
+  if (preview && (window.My2027Android?.adhanPlaying() || (player && !previewing))) return;
+  stopAdhan(true);
+  const audio = new Audio("/audio/adhan.mp3");
+  player = audio;
+  previewing = preview;
+  audio.onended = () => { if (player === audio) stopAdhan(preview); };
+  try {
+    await audio.play();
+  } catch (error) {
+    if (player !== audio) return;
+    player = undefined;
+    previewing = false;
+    throw error;
+  }
+}

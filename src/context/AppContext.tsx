@@ -439,7 +439,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     const userNamespace = activeAccessUser?.userId || null;
-    setActiveStorageNamespace(userNamespace);
+    // The offline APK has always used the original, unnamespaced IndexedDB.
+    setActiveStorageNamespace(window.My2027Android ? null : userNamespace);
     setLoadedUser(undefined);
     setPrivacyUnlocked(false);
     setData(EMPTY_COLLECTIONS);

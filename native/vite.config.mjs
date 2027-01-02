@@ -9,6 +9,8 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   resolve: {
     alias: {
+      "@/components/layout/AccessGate": path("offline.tsx"),
+      "@/lib/access/client": path("offline.tsx"),
       "@": path("../src"),
       "next/link": path("navigation.tsx"),
       "next/navigation": path("navigation.tsx"),

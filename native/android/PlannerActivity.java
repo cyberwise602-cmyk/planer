@@ -39,6 +39,7 @@ public final class PlannerActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setSupportMultipleWindows(false);
@@ -58,7 +59,14 @@ public final class PlannerActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new FileActions(), "My2027Android");
-        web.loadUrl(ORIGIN + "/dashboard");
+        web.loadUrl(ORIGIN + (getIntent().getBooleanExtra("water", false) ? "/health/water" : "/dashboard"));
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getBooleanExtra("water", false)) {
+            web.evaluateJavascript("history.pushState(null,'','/health/water');window.dispatchEvent(new PopStateEvent('popstate'));window.scrollTo(0,0)", null);
+        }
     }
 
     // Serve only packaged resources. No network permission or remote scripts.
@@ -104,6 +112,35 @@ public final class PlannerActivity extends Activity {
     public final class FileActions {
         @JavascriptInterface public void updateDiary(String json) {
             runOnUiThread(() -> DiaryReceiver.update(PlannerActivity.this, json));
+        }
+
+        @JavascriptInterface public boolean exactAllowed() { return DiaryReceiver.exactAllowed(PlannerActivity.this); }
+
+        @JavascriptInterface public void checkAlerts() {
+            runOnUiThread(() -> DiaryReceiver.check(PlannerActivity.this, false));
+        }
+
+        @JavascriptInterface public void testWater(boolean hidden) {
+            runOnUiThread(() -> DiaryReceiver.notifyWater(PlannerActivity.this, hidden, true));
+        }
+
+        @JavascriptInterface public boolean adhanPlaying() { return AdhanService.playing; }
+
+        @JavascriptInterface public void stopAdhan() {
+            runOnUiThread(() -> stopService(new Intent(PlannerActivity.this, AdhanService.class)));
+        }
+
+        @JavascriptInterface public void alertSettings(boolean exact) {
+            runOnUiThread(() -> {
+                Intent intent = exact && android.os.Build.VERSION.SDK_INT >= 31
+                    ? new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()))
+                    : new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                try { startActivity(intent); }
+                catch (android.content.ActivityNotFoundException e) {
+                    Toast.makeText(PlannerActivity.this, "افتحي إعدادات التطبيق من الهاتف", Toast.LENGTH_LONG).show();
+                }
+            });
         }
 
         @JavascriptInterface public void enableAlerts() {

@@ -1,22 +1,55 @@
-import type { CalendarEvent, NotificationSettings, PrayerSettings, SmartReminder, Task, UserProfile } from "@/types/models";
+import type { CalendarEvent, NotificationSettings, PrayerSettings, SmartReminder, Task, UserProfile, WaterEntry } from "@/types/models";
 import { addDays, parseISODate, toISODate } from "./dates";
 import { occurrences } from "./planner";
 import { calculatePrayerTimes } from "./prayer";
-import { getDailySlotsForReminder, getLocalHHMM, isWithinQuietHours } from "./reminders";
+import { getDailySlotsForReminder, getLocalHHMM, isWithinQuietHours, minutesToTime, timeToMinutes } from "./reminders";
 
-type Sources = { reminders: SmartReminder[]; tasks: Task[]; calendarEvents: CalendarEvent[] };
-type Location = Pick<UserProfile, "latitude" | "longitude" | "timezone">;
-type Options = { notificationSettings: NotificationSettings; prayerSettings: PrayerSettings };
+type Sources = { reminders: SmartReminder[]; tasks: Task[]; calendarEvents: CalendarEvent[]; waterEntries?: WaterEntry[] };
+type Location = Pick<UserProfile, "latitude" | "longitude" | "timezone"> & { id?: string };
+type Options = { notificationSettings: NotificationSettings; prayerSettings: PrayerSettings; waterTargetMl?: number; waterServingMl?: number };
 
 export type TimelineEntry = {
   id: string;
   at: number;
   hhmm: string;
   date: string;
-  source: "reminders" | "tasks" | "calendar";
+  source: "reminders" | "tasks" | "calendar" | "adhan" | "water";
   reminder: SmartReminder;
   slotLabel?: string;
 };
+
+// Anchor the plan to the last drink, never to the current time. Reopening
+// the app or refreshing the agenda must not keep moving the next alert.
+function waterPlan(date: string, entries: WaterEntry[], zone: string, options: Options) {
+  const target = Math.max(250, options.waterTargetMl ?? 2000);
+  const serving = Math.max(50, options.waterServingMl ?? 250);
+  const remaining = target - entries.reduce((sum, e) => sum + e.amountMl, 0);
+  if (remaining <= 0) return [];
+  const last = entries.reduce((at, e) => Math.max(at, Date.parse(e.createdAt) || 0), 0);
+  const settings = options.notificationSettings;
+  const enabled = Date.parse(settings.waterEnabledAt ?? "");
+  const start = 8 * 60 + 30;
+  const end = 21 * 60 + 30;
+  const cups = Math.ceil(remaining / serving);
+  const minute = (at: number) => timeToMinutes(getLocalHHMM(new Date(at), zone));
+  const anchor = last ? minute(last) : 0;
+  // Spread remaining cups across the day, keeping at least an hour between prompts.
+  const gap = Math.max(60, Math.floor((end - anchor) / cups));
+  const first = Math.max(start,
+    enabled && toISODate(new Date(enabled), zone) === date ? minute(enabled) + 15 : 0,
+    last ? anchor + gap : 0);
+  const step = Math.max(60, Math.floor((end - first) / Math.max(1, cups - 1)));
+  const times: string[] = [];
+  const snooze = settings.waterSnooze;
+  let next = first;
+  if (snooze && last < Date.parse(snooze.from) && toISODate(new Date(snooze.until), zone) === date) {
+    const until = minute(Date.parse(snooze.until));
+    times.push(minutesToTime(until));
+    next = Math.max(first, until + 60);
+  }
+  for (let m = next; m <= end && times.length < cups; m += step) times.push(minutesToTime(m));
+  return times;
+}
 
 // Resolve wall time in the planner's zone, skipping hours lost during a DST change.
 export function clockFor(zone: string) {
@@ -50,8 +83,27 @@ export function reminderTimeline(
   const last = toISODate(new Date(through), zone);
   const entries = new Map<string, TimelineEntry>();
   const enabled = data.reminders.filter(r => r.enabled);
+  const adhan = settings.categories?.prayers;
+  const water = settings.categories?.water;
+  const drinks = new Map<string, WaterEntry[]>();
+  if (water) for (const entry of data.waterEntries ?? []) {
+    if (entry.entryDate < first || entry.entryDate > last) continue;
+    const day = drinks.get(entry.entryDate) ?? [];
+    day.push(entry);
+    drinks.set(entry.entryDate, day);
+  }
+  function automatic(kind: "water" | "prayer", title: string, message: string): SmartReminder {
+    const prayer = kind === "prayer";
+    const stamp = (prayer ? settings.adhanEnabledAt : settings.waterEnabledAt) ?? "";
+    return {
+      id: kind, userId: profile.id ?? "", title, message, kind, enabled: true, soundEnabled: true,
+      createdAt: stamp, updatedAt: stamp, scheduleType: prayer ? "prayer" : "fixed_times",
+      daysOfWeek: [], accentColor: "var(--primary)", linkPath: prayer ? "/spiritual/prayers" : "/health/water",
+    };
+  }
   function add(source: TimelineEntry["source"], reminder: SmartReminder, at: number, slotLabel?: string) {
     if (!Number.isFinite(at) || at < from || at > through) return;
+    if ((source === "adhan" || source === "water") && at < Date.parse(reminder.createdAt)) return;
     const date = toISODate(new Date(at), zone);
     const hhmm = getLocalHHMM(new Date(at), zone);
     if (reminder.kind !== "prayer" && settings.quietEnabled !== false &&
@@ -62,7 +114,9 @@ export function reminderTimeline(
   for (const r of enabled) {
     if (r.snoozedUntil) add("reminders", r, Date.parse(r.snoozedUntil), "بعد الغفوة");
   }
-  const hasPrayer = enabled.some(r => r.scheduleType === "prayer");
+  const hasPrayer = adhan || enabled.some(r => r.scheduleType === "prayer");
+  const call = automatic("prayer", "الأذان", "حان وقت الصلاة");
+  const drink = automatic("water", "تذكير بشرب الماء", "خذي استراحة لشرب الماء وسجّلي كوبكِ.");
   for (let date = first; date <= last; date = addDays(date, 1)) {
     const dow = parseISODate(date).getDay();
     let prayers = null;
@@ -70,6 +124,15 @@ export function reminderTimeline(
       try {
         prayers = calculatePrayerTimes(date, profile.latitude, profile.longitude, zone, options.prayerSettings);
       } catch { /* A location error must not suppress unrelated reminders. */ }
+    }
+    if (adhan && prayers) {
+      for (const slot of getDailySlotsForReminder(call, prayers)) {
+        add("adhan", { ...call, title: "أذان " + slot.label }, local(date, slot.hhmm));
+      }
+    }
+    if (water) {
+      for (const time of waterPlan(date, drinks.get(date) ?? [], zone, options))
+        add("water", drink, local(date, time));
     }
     for (const r of enabled) {
       if (r.scheduleType === "once" ? date !== r.onceDate : r.daysOfWeek.length && !r.daysOfWeek.includes(dow)) continue;
@@ -106,7 +169,16 @@ export function reminderTimeline(
       linked("calendar", e, at, e.reminderMinutes ?? settings.eventLeadMinutes ?? 15);
     }
   }
-  return [...entries.values()].sort((a, b) => a.at - b.at);
+  const list = [...entries.values()].sort((a, b) => a.at - b.at);
+  const calls = new Set(list.filter(m => m.source === "adhan").map(m => m.at));
+  const automaticWater = new Set(list.filter(m => m.source === "water").map(m => m.at));
+  return list.filter(m => {
+    if (m.reminder.kind === "water" && calls.has(m.at)) return false;
+    if (m.source !== "reminders") return true;
+    if (m.reminder.kind === "prayer") return !calls.has(m.at);
+    if (m.reminder.kind === "water") return !automaticWater.has(m.at);
+    return true;
+  });
 }
 
 // Alerts in the last minute are live. Older ones are recorded silently only
@@ -119,6 +191,7 @@ export function pendingEntries(
     if (m.at > now || handled.has(m.id)) return false;
     if (m.reminder.lastTriggeredKey === m.date + "@" + m.hhmm) return false;
     if (now - m.at < 60000) return true;
+    if (m.source === "water") return false;
     return catchUp && m.at > after && !(Date.parse(m.reminder.updatedAt) > m.at);
   });
 }

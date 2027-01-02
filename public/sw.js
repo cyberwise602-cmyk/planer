@@ -1,10 +1,11 @@
-const CACHE_NAME = "my2027-app-v9";
+const CACHE_NAME = "my2027-app-v10";
 const STATIC_ASSETS = [
   "/",
   "/dashboard",
   "/more",
   "/offline",
   "/manifest.webmanifest",
+  "/audio/adhan.mp3",
   "/icons/ribbon-192.png",
   "/icons/ribbon-512.png",
   "/icons/ribbon-180.png",
@@ -57,6 +58,7 @@ self.addEventListener("fetch", (event) => {
 
   const isImmutable =
     url.pathname.startsWith("/fonts/") ||
+    url.pathname.startsWith("/audio/") ||
     url.pathname.startsWith("/illustrations/") ||
     url.pathname.startsWith("/icons/");
 

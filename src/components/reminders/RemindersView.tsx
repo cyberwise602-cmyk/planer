@@ -56,7 +56,9 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
   const [editor, setEditor] = useState<SmartReminder | null>(null);
   const device = useDevicePermission();
   const settings = preferences.notificationSettings;
-  const deviceOn = settings.enabled && device.permission === "granted";
+  const deviceOn = typeof window !== "undefined" && window.My2027Android
+    ? window.My2027Android.alertsAllowed() && (preferences.backgroundReminders || settings.categories?.water || settings.categories?.prayers)
+    : settings.enabled && device.permission === "granted";
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("tab") === "settings") setTab("settings");
@@ -124,7 +126,7 @@ export function RemindersView({ initialTab = "reminders" }: { initialTab?: Tab }
       {tab === "reminders" && <div className="space-y-6">
         <section className="rounded-3xl overflow-hidden bg-surface border border-line">
           {upcoming?.next ? (
-            <button onClick={() => first && first.source !== "reminders" ? window.location.assign("/" + first.source) : setEditor(upcoming.reminder)} className="w-full text-start flex items-center gap-3 p-4 sm:p-6 bg-surface-alt">
+            <button onClick={() => first && first.source !== "reminders" ? window.location.assign(first.reminder.linkPath || "/reminders") : setEditor(upcoming.reminder)} className="w-full text-start flex items-center gap-3 p-4 sm:p-6 bg-surface-alt">
               <ReminderIcon kind={upcoming.reminder.kind} className="hidden min-[365px]:grid size-14 bg-surface"/>
               <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1.5 text-xs text-primary font-bold"><BellRing size={14}/>التذكير القادم</span>

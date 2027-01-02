@@ -1,10 +1,10 @@
 "use client";
 import React, { useEffect } from "react";
 import { useApp } from "@/context/AppContext";
-import { reminderTimeline } from "@/lib/domain/reminder-timeline";
+import type { TimelineEntry } from "@/lib/domain/reminder-timeline";
 import { toISODate } from "@/lib/domain/dates";
 
-export function DeviceDiary() {
+export function useDeviceDiary(timeline: TimelineEntry[]) {
   const { data, preferences, profile, hydrated } = useApp();
   useEffect(() => {
     const bridge = typeof window !== "undefined" ? window.My2027Android : undefined;
@@ -27,21 +27,22 @@ export function DeviceDiary() {
         }
       const now = Date.now();
       const hidden = preferences.notificationSettings.hidePreview;
-      const alarms = preferences.backgroundReminders
-        ? reminderTimeline(data, profile, preferences, now + 1, now + 14 * 86400000).map(({ at, reminder }) => ({
-            at, sound: reminder.soundEnabled, title: hidden ? "MY 2027" : reminder.title,
+      const alarms = timeline
+        .filter(({ source, at }) => source === "adhan" || source === "water"
+          ? at > now - 60000
+          : preferences.backgroundReminders && at > now)
+        .map(({ at, reminder, source }) => ({
+            at, source, sound: reminder.soundEnabled, title: hidden ? "MY 2027" : reminder.title,
             body: hidden ? "لديكِ تذكير جديد." : reminder.message,
-          }))
-        : [];
+          }));
       bridge?.updateDiary(
-        JSON.stringify({ zone, tasks: preferences.widgetEnabled ? tasks : undefined, alarms }),
+        JSON.stringify({ zone, hidden, tasks: preferences.widgetEnabled ? tasks : undefined, alarms }),
       );
     }
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [data.tasks, data.calendarEvents, data.reminders, profile, preferences, hydrated]);
-  return null;
+  }, [data.tasks, timeline, profile.timezone, preferences.widgetEnabled, preferences.backgroundReminders, preferences.notificationSettings.hidePreview, hydrated]);
 }
 
 export function AndroidSettings() {
@@ -67,7 +68,7 @@ export function AndroidSettings() {
       </label>
       <small>أضيفي أداة My 2027 من قائمة الأدوات على هاتفكِ.</small>
       <label className="spread">
-        تذكيرات أندرويد عند إغلاق التطبيق
+        باقي التذكيرات عند إغلاق التطبيق
         <input
           type="checkbox"
           checked={!!preferences.backgroundReminders}

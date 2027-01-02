@@ -9,13 +9,13 @@ signing="${MY2027_SIGNING_DIR:-$PWD/.android-signing}"
 output="$PWD/public/downloads/my-2027.apk"
 
 vite build --config native/vite.config.mjs
-cp -R public/{fonts,icons,illustrations} "$build/web/"
+cp -R public/{fonts,icons,illustrations,audio} "$build/web/"
 rm -f "$build/web/illustrations/diary/preview.png"
 mkdir -p "$build"/{classes,res/drawable-nodpi} public/downloads
 cp -R native/android/res/. "$build/res/"
 cp public/icons/ribbon-512.png "$build/res/drawable-nodpi/ribbon.png"
 "$tools/aapt2" compile --dir "$build/res" -o "$build/icons.zip"
-"$tools/aapt2" link -I "$platform" --manifest native/android/AndroidManifest.xml \
+"$tools/aapt2" link -0 mp3 -I "$platform" --manifest native/android/AndroidManifest.xml \
     --java "$build" -A "$build/web" "$build/icons.zip" -o "$build/app.apk"
 javac --release 8 -classpath "$platform" -d "$build/classes" native/android/*.java "$build/app/my2027/planner/R.java"
 "$tools/d8" --lib "$platform" --min-api 26 --output "$build" "$build"/classes/app/my2027/planner/*.class

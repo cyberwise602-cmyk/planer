@@ -1,5 +1,4 @@
 "use client";
-import {DeviceDiary} from "./DeviceDiary";
 import { AutoBackup } from "./LocalHistory";
 
 import React, { useEffect, useState } from "react";
@@ -128,7 +127,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {quickAddOpen && <QuickAddSheet />}
       <ReminderEngine />
       <AutoBackup/>
-      <DeviceDiary/>
       <CelebrationHost />
       <ToastHost />
     </div>

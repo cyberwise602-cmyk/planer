@@ -5,12 +5,20 @@ import { Droplets, Plus, Trash2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Button, Card, Field, Input, PageHeader, ProgressBar } from "@/components/ui/Primitives";
 import { StoryIllustration } from "@/components/ui/StoryIllustration";
+import { AutomaticAlert } from "@/components/reminders/AutomaticAlert";
 import { toISODate } from "@/lib/domain/dates";
 import { uid } from "@/lib/utils";
 
 export default function WaterTrackerPage() {
   const { profile, preferences, data, updatePreferences, upsertItem, removeItem, notify } = useApp();
-  const todayIso = toISODate();
+  const [now, setNow] = React.useState(() => new Date());
+  React.useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, []);
+  const todayIso = toISODate(now, profile.timezone);
   const todayEntries = data.waterEntries.filter((w) => w.entryDate === todayIso);
   const totalMl = todayEntries.reduce((s, w) => s + w.amountMl, 0);
   const target = Math.max(250, preferences.waterTargetMl);
@@ -23,7 +31,7 @@ export default function WaterTrackerPage() {
     await upsertItem("waterEntries", {
       id: uid(),
       userId: profile.id,
-      entryDate: todayIso,
+      entryDate: toISODate(new Date(now), profile.timezone),
       amountMl: ml,
       dailyTargetMl: target,
       createdAt: now,
@@ -69,6 +77,8 @@ export default function WaterTrackerPage() {
           <Button variant="secondary" onClick={() => addWater(500)}>+ قارورة 500 مل</Button>
         </div>
       </Card>
+
+      <Card><AutomaticAlert kind="water" /></Card>
 
       <Card className="grid gap-3">
         <Field label="الهدف اليومي الشخصي (مل)">

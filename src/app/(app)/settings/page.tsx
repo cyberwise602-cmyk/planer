@@ -88,7 +88,7 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      <Card className="space-y-3 border-primary/30">
+      {(typeof window === "undefined" || !window.My2027Android) && <Card className="space-y-3 border-primary/30">
         <h2 className="text-sm font-bold text-ink">حساب كود الدخول</h2>
         <p className="text-xs text-muted leading-relaxed">
           بياناتكِ معزولة ومخزّنة بشكل مستقل عن أي مستخدمة أخرى. عند تسجيل الخروج من الكود تبقى بياناتكِ محفوظة على هذا الجهاز ولن تظهر لأي كود آخر.
@@ -98,7 +98,7 @@ export default function SettingsPage() {
           <LogOut className="h-4 w-4" />
           تسجيل الخروج / تبديل الكود
         </Button>
-      </Card>
+      </Card>}
 
       <Card className="space-y-3 border-danger/60">
         <h2 className="text-sm font-bold text-ink">البيانات المحلية والنسخة التجريبية</h2>

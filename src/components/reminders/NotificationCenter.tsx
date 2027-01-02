@@ -146,6 +146,12 @@ export function NotificationSettingsPanel({ permission, setPermission }: ReturnT
       </section>}
       <section className="rounded-3xl bg-surface border border-line p-4 space-y-4">
         <h2 className="flex items-center gap-2 font-bold"><CalendarDays size={18} className="text-primary"/>تنبيهات تلقائية</h2>
+        <Link className="spread min-h-11 font-bold" href="/spiritual/prayers">
+          الأذان والولاية <span className="text-primary">{settings.categories?.prayers ? "مفعّل" : "إعداد"}</span>
+        </Link>
+        <Link className="spread min-h-11 font-bold" href="/health/water">
+          التذكير الذكي بالماء <span className="text-primary">{settings.categories?.water ? "مفعّل" : "إعداد"}</span>
+        </Link>
         <p className="text-xs leading-5 text-muted">للمهام غير المكتملة ومواعيد التقويم التي حدّدتِ لها وقتًا. تتبع التغييرات في جدولكِ تلقائيًا.</p>
         {(["tasks", "calendar"] as const).map(key => {
           const label = key === "tasks" ? "المهام" : "مواعيد التقويم";

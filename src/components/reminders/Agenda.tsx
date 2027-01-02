@@ -41,7 +41,7 @@ export function Agenda({ today, now, edit, timeline }: { today: string; now: Dat
           {items.slice(0, expanded ? undefined : 4).map(m => {
             const content = <>
               <time dir="ltr" className="text-primary font-bold text-sm tabular-nums">{m.hhmm}</time>
-              {m.source === "reminders" ? <ReminderIcon kind={m.reminder.kind} className="size-9 bg-surface-alt"/> :
+              {m.source !== "tasks" && m.source !== "calendar" ? <ReminderIcon kind={m.reminder.kind} className="size-9 bg-surface-alt"/> :
                 <span className="size-9 rounded-full bg-surface-alt grid place-items-center text-primary">{m.source === "tasks" ? <CheckSquare size={16}/> : <CalendarDays size={16}/>}</span>}
               <span className="flex-1 min-w-0 text-start">
                 <b className="block text-sm truncate">{m.reminder.title}</b>
